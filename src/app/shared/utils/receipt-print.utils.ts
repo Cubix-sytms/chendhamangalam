@@ -14,3 +14,15 @@ export function groupRowsByVazhipad<T extends { Vazhipad?: unknown }>(items: rea
 
   return Array.from(groups.values()).flat();
 }
+
+function cleanAddressValue(value: unknown): string {
+  const trimmed = String(value ?? '').trim();
+  const normalized = trimmed.toLowerCase();
+  return trimmed && normalized !== 'null' && normalized !== 'undefined' ? trimmed : '';
+}
+
+/** Resolves a displayable temple address from cached storage or a component field. */
+export function resolveTempleAddress(templeAddress: unknown): string {
+  const storedAddress = typeof localStorage !== 'undefined' ? localStorage.getItem('Address') : '';
+  return cleanAddressValue(storedAddress) || cleanAddressValue(templeAddress);
+}

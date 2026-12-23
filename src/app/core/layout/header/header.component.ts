@@ -117,6 +117,11 @@ private cdr = inject(ChangeDetectorRef);
           } else if (cachedName && cachedName !== 'null' && cachedName !== 'undefined' && cachedName.trim() !== '') {
             this.templeName = cachedName;
           }
+          const addressVal = String(item?.Address ?? (item as any)?.templeAddress ?? '').trim();
+          const lowerAddress = addressVal.toLowerCase();
+          if (addressVal && lowerAddress !== 'null' && lowerAddress !== 'undefined') {
+            localStorage.setItem('Address', addressVal);
+          }
         } else {
           this.logo = this.masterService.getFallbackLogo();
         }

@@ -1,4 +1,4 @@
-import { groupRowsByVazhipad } from '../../../shared/utils/receipt-print.utils';
+import { groupRowsByVazhipad, resolveTempleAddress } from '../../../shared/utils/receipt-print.utils';
 import { Constant } from '../../../constants/constant';
 import { MasterService } from './../../../services/master/master.service';
 import {
@@ -1533,6 +1533,7 @@ ${group.thithi
 
   printReceiptsThermal(data: any) {
     const imageUrl = window.location.origin + '/assets/images/temple-logo.jpeg';
+    const templeAddress = resolveTempleAddress(this.templeAddress);
     const { BillNo, Billdate, vazhipadinfo, Trnsmode, Address3, Mobile } = data;
     this.differentDateArray = [];
     groupRowsByVazhipad(vazhipadinfo).forEach((item: any) => {
@@ -1606,6 +1607,7 @@ ${group.thithi
 
             <div class="receipt-header" style="margin-top:0px;">${this.templeName
             }</div>
+            ${templeAddress ? `<div class="receipt-sub-header">${templeAddress}</div>` : ''}
 
 
             <div style="border-top:1px solid black;border-bottom:1px solid black;margin-right:3px;">
@@ -1801,6 +1803,8 @@ ${group.thithi
               margin-bottom: 5px;
               font-family:arial;
               font-weight: bold;
+              white-space: pre-line;
+              word-break: break-word;
             }
 
             hr {

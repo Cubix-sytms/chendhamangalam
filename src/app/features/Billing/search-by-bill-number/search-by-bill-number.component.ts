@@ -1,4 +1,4 @@
-import { groupRowsByVazhipad } from '../../../shared/utils/receipt-print.utils';
+import { groupRowsByVazhipad, resolveTempleAddress } from '../../../shared/utils/receipt-print.utils';
 import { Constant } from '../../../constants/constant';
 import {
   Component,
@@ -2025,6 +2025,7 @@ td{font-size:10pt;}
 
   printReceiptsThermal() {
     const imageUrl = window.location.origin + '/assets/images/temple-logo.jpeg';
+    const templeAddress = resolveTempleAddress(this.templeAddress);
 
     this.differentDateArray = [];
 
@@ -2105,7 +2106,8 @@ td{font-size:10pt;}
           let receiptContent = `
           <div class="receipt-page">
 
-            <div class="receipt-header" ">${this.templeName}</div>
+            <div class="receipt-header">${this.templeName}</div>
+            ${templeAddress ? `<div class="receipt-sub-header">${templeAddress}</div>` : ''}
 
 
             <div style="border-top:1px solid black;border-bottom:1px solid black;">
@@ -2302,6 +2304,8 @@ td{font-size:10pt;}
               margin-bottom: 5px;
               font-family:arial;
               font-weight: bold;
+              white-space: pre-line;
+              word-break: break-word;
             }
 
             hr {
