@@ -1,0 +1,1618 @@
+/* Counter login — Full-bleed split reference layout, #072d6f royal navy theme & floating login card */
+:host {
+  --brand-primary: #072d6f;
+  --brand-primary-mid: #0d44a3;
+  --brand-primary-bright: #165ad1;
+  --brand-primary-deep: #041b47;
+  --brand-gold: #e4b668;
+  --brand-gold-light: #f8de9d;
+  --brand-gold-deep: #9f7024;
+  --right-surface: #f5f8fd;
+  --card-white: #ffffff;
+  --text-primary: #072d6f;
+  --text-body: #334563;
+  --text-secondary: #5d6f8c;
+  --text-muted: #7f90aa;
+  --field-bg: #f1f5fc;
+  --field-bg-hover: #e9f0fa;
+  --field-border: #dce5f4;
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+
+  display: block;
+  width: 100%;
+  min-height: 100dvh;
+  font-family: 'Noto Sans Malayalam', 'Anek Malayalam', Manjari, Arial, sans-serif;
+}
+
+:host,
+:host * {
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   FULL-BLEED SHELL
+========================================================= */
+.main {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: var(--right-surface);
+}
+
+.background-pattern {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-image: radial-gradient(rgba(7, 45, 111, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+}
+
+.background-glow {
+  position: fixed;
+  z-index: 0;
+  width: clamp(280px, 34vw, 440px);
+  height: clamp(280px, 34vw, 440px);
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: 0.22;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.glow-one {
+  top: -150px;
+  right: -100px;
+  background: radial-gradient(circle, rgba(22, 90, 209, 0.45), transparent 70%);
+  animation: ambientFloatOne 20s ease-in-out infinite alternate;
+}
+
+.glow-two {
+  bottom: -160px;
+  left: -120px;
+  background: radial-gradient(circle, rgba(7, 45, 111, 0.55), transparent 70%);
+  animation: ambientFloatTwo 24s ease-in-out infinite alternate;
+}
+
+@keyframes ambientFloatOne {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(-32px, 24px, 0) scale(1.08);
+  }
+}
+
+@keyframes ambientFloatTwo {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(34px, -24px, 0) scale(1.08);
+  }
+}
+
+/* =========================================================
+   FLOATING ANNOUNCEMENT BANNER
+========================================================= */
+.alert-banner {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(calc(100% - 28px), 780px);
+  min-height: 48px;
+  padding: 7px 12px;
+  border: 1px solid rgba(7, 45, 111, 0.16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 14px 36px -8px rgba(7, 45, 111, 0.22),
+    0 2px 8px rgba(7, 45, 111, 0.08);
+  overflow: hidden;
+  animation: bannerSlideIn 0.5s var(--ease-out-expo) both;
+}
+
+@keyframes bannerSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-50%, -14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.alert-icon-box {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(7, 45, 111, 0.09);
+  color: var(--brand-primary);
+}
+
+.alert-icon-box mat-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+.alert-text-wrapper {
+  min-width: 0;
+  flex: 1;
+}
+
+.alert-label {
+  margin-bottom: 1px;
+  color: var(--brand-primary);
+  font: 800 9.5px Arial, sans-serif;
+  letter-spacing: 1.2px;
+}
+
+.alert-marquee {
+  width: 100%;
+  overflow: hidden;
+}
+
+.alert-text {
+  display: block;
+  width: max-content;
+  white-space: nowrap;
+  padding-left: 100%;
+  color: var(--text-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  animation: scrollText 18s linear infinite;
+}
+
+.alert-banner:hover .alert-text {
+  animation-play-state: paused;
+}
+
+@keyframes scrollText {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+.close-btn {
+  flex: 0 0 auto;
+  color: var(--text-secondary);
+}
+
+.close-btn:hover {
+  color: var(--brand-primary);
+}
+
+/* =========================================================
+   FULL-VIEWPORT SPLIT LAYOUT
+========================================================= */
+.content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 100dvh;
+}
+
+/* =========================================================
+   LEFT PANEL — #072d6f TEMPLE HERO WITH S-CURVE DIVIDER
+========================================================= */
+.left-side {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  color: #ffffff;
+  background-color: var(--brand-primary-deep);
+}
+
+.left-side::before {
+  content: '';
+  position: absolute;
+  inset: -2%;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 38% 36%, rgba(22, 90, 209, 0.36), transparent 55%),
+    linear-gradient(155deg, rgba(7, 45, 111, 0.86) 0%, rgba(5, 34, 86, 0.9) 55%, rgba(3, 20, 56, 0.95) 100%),
+    url('/assets/images/Cosmic%20Shiva%20Meditation%20Aura.png') center center / cover no-repeat;
+  pointer-events: none;
+  will-change: transform;
+  animation: cosmicBgBreath 22s ease-in-out infinite alternate;
+}
+
+.left-side::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: radial-gradient(circle at 46% 42%, rgba(228, 182, 104, 0.14), transparent 52%);
+  pointer-events: none;
+}
+
+@keyframes cosmicBgBreath {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.045);
+  }
+}
+
+.left-pattern {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.22;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 36px,
+    rgba(248, 222, 157, 0.08) 37px,
+    transparent 38px
+  );
+}
+
+.wave-divider {
+  position: absolute;
+  top: 0;
+  right: -1px;
+  z-index: 2;
+  width: clamp(68px, 7.2vw, 120px);
+  height: 100%;
+  pointer-events: none;
+}
+
+.brand-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 0;
+  padding: clamp(24px, 4vh, 42px) clamp(56px, 7vw, 110px) clamp(68px, 8vh, 88px) clamp(24px, 3.5vw, 48px);
+  text-align: center;
+}
+
+.brand-top,
+.brand-bottom {
+  flex: 0 0 auto;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 15px;
+  border: 1px solid rgba(248, 222, 157, 0.34);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  color: var(--brand-gold-light);
+  font: 700 10.5px Arial, sans-serif;
+  letter-spacing: 1.4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+  transition: transform 0.28s var(--ease-out-expo), background-color 0.28s ease;
+  animation: fadeSlideUp 0.55s var(--ease-out-expo) 0.08s both;
+}
+
+.brand-badge:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.brand-badge mat-icon {
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  color: var(--brand-gold);
+}
+
+.temple-details {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+  width: 100%;
+  gap: clamp(12px, 2vh, 20px);
+}
+
+.temple-logo-wrapper {
+  position: relative;
+  flex: 0 1 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: clamp(104px, 18.5vh, 156px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 50% 44%,
+      rgba(255, 251, 238, 0.98) 0%,
+      rgba(253, 235, 188, 0.92) 44%,
+      rgba(216, 168, 84, 0.42) 70%,
+      rgba(7, 45, 111, 0.92) 100%
+    );
+  border: 3px solid rgba(248, 222, 157, 0.92);
+  box-shadow:
+    0 0 0 6px rgba(7, 45, 111, 0.55),
+    0 0 0 8px rgba(248, 222, 157, 0.3),
+    0 0 44px rgba(248, 222, 157, 0.32),
+    0 0 70px rgba(22, 90, 209, 0.42),
+    0 20px 42px rgba(2, 12, 36, 0.58);
+  transition: transform 0.4s var(--ease-out-expo), box-shadow 0.4s ease;
+  animation: logoEntrance 0.7s var(--ease-out-expo) 0.12s both;
+}
+
+.temple-logo-wrapper::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 174, 0.36) 0%, rgba(22, 90, 209, 0.14) 58%, transparent 74%);
+  animation: logoAuraBreath 4.2s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes logoAuraBreath {
+  0% {
+    transform: scale(0.96);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+.temple-logo-wrapper::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  z-index: 1;
+  border-radius: 50%;
+  border: 1.5px solid rgba(228, 182, 104, 0.62);
+  box-shadow: inset 0 0 20px rgba(7, 45, 111, 0.24);
+  pointer-events: none;
+}
+
+.temple-logo-wrapper:hover {
+  transform: scale(1.045);
+  box-shadow:
+    0 0 0 7px rgba(7, 45, 111, 0.62),
+    0 0 0 10px rgba(248, 222, 157, 0.42),
+    0 0 56px rgba(248, 222, 157, 0.44),
+    0 0 84px rgba(22, 90, 209, 0.54),
+    0 24px 48px rgba(2, 12, 36, 0.65);
+}
+
+.temple-logo-wrapper:not(:has(img)) {
+  display: none;
+}
+
+@keyframes logoEntrance {
+  from {
+    opacity: 0;
+    transform: scale(0.86) translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.logo-halo {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  animation: haloRotate 12s linear infinite;
+  pointer-events: none;
+}
+
+.logo-halo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(248, 222, 157, 0.95) 0deg 72deg,
+    rgba(248, 222, 157, 0.12) 125deg,
+    rgba(125, 185, 255, 0.78) 195deg,
+    rgba(248, 222, 157, 0.12) 255deg,
+    rgba(248, 222, 157, 0.95) 360deg
+  );
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 1.5px));
+}
+
+.logo-halo::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: #fff6d6;
+  box-shadow:
+    0 0 10px 2px rgba(248, 222, 157, 0.95),
+    0 0 18px rgba(125, 185, 255, 0.75);
+}
+
+@keyframes haloRotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.temple-image {
+  position: relative;
+  z-index: 2;
+  width: 84%;
+  height: 84%;
+  object-fit: contain;
+  border-radius: 50%;
+  filter: drop-shadow(0 6px 14px rgba(7, 45, 111, 0.36));
+  transition: transform 0.4s var(--ease-out-expo);
+}
+
+.temple-logo-wrapper:hover .temple-image {
+  transform: scale(1.03);
+}
+
+.temple-name-wrapper {
+  width: 100%;
+  min-width: 0;
+  animation: fadeSlideUp 0.6s var(--ease-out-expo) 0.18s both;
+}
+
+.temple-name-wrapper:not(:has(h1)) {
+  display: none;
+}
+
+.temple-name {
+  max-width: 560px;
+  margin: 0 auto;
+  color: #fce8b6;
+  background: linear-gradient(180deg, #ffffff 0%, #fce8b6 54%, #e2b05a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-family: 'Noto Sans Malayalam', 'Anek Malayalam', Manjari, Arial, sans-serif;
+  font-size: clamp(24px, 2.8vw, 38px);
+  font-weight: 800;
+  line-height: 1.38;
+  letter-spacing: 0.3px;
+  overflow-wrap: anywhere;
+  filter: drop-shadow(0 4px 16px rgba(2, 12, 36, 0.55));
+}
+
+.gold-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  animation: fadeSlideUp 0.6s var(--ease-out-expo) 0.24s both;
+}
+
+.gold-divider span {
+  width: 52px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, rgba(248, 222, 157, 0.92));
+}
+
+.gold-divider span:last-child {
+  transform: rotate(180deg);
+}
+
+.gold-divider mat-icon {
+  width: 20px;
+  height: 20px;
+  font-size: 20px;
+  color: var(--brand-gold);
+  filter: drop-shadow(0 0 8px rgba(228, 182, 104, 0.5));
+}
+
+.temple-subtitle {
+  margin: 0;
+  color: var(--brand-gold-light);
+  font: 700 12.5px Arial, sans-serif;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  animation: fadeSlideUp 0.6s var(--ease-out-expo) 0.28s both;
+}
+
+.temple-description {
+  max-width: 430px;
+  margin: 0;
+  color: rgba(232, 240, 255, 0.86);
+  font-size: 13.5px;
+  line-height: 1.62;
+  animation: fadeSlideUp 0.6s var(--ease-out-expo) 0.34s both;
+}
+
+.system-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  color: rgba(255, 255, 255, 0.92);
+  font: 600 11.5px Arial, sans-serif;
+  letter-spacing: 0.3px;
+  animation: fadeSlideUp 0.6s var(--ease-out-expo) 0.4s both;
+}
+
+.status-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand-gold);
+}
+
+.status-dot::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  background: rgba(228, 182, 104, 0.45);
+  animation: statusPulse 2.4s ease-out infinite;
+}
+
+@keyframes statusPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+/* =========================================================
+   RIGHT PANEL — SOFT FIELD + FLOATING WHITE LOGIN CARD
+========================================================= */
+.right-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(22px, 3.8vh, 38px) clamp(14px, 2.4vw, 36px) clamp(64px, 8.5vh, 84px);
+  background:
+    radial-gradient(circle at 88% 15%, rgba(7, 45, 111, 0.05), transparent 44%),
+    radial-gradient(circle at 20% 88%, rgba(228, 182, 104, 0.09), transparent 46%),
+    var(--right-surface);
+}
+
+.right-ornament {
+  position: absolute;
+  right: -90px;
+  top: 50%;
+  width: 340px;
+  height: 340px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 48%, rgba(7, 45, 111, 0.035) 49%, transparent 51%),
+    radial-gradient(circle, transparent 66%, rgba(228, 182, 104, 0.06) 67%, transparent 69%),
+    radial-gradient(circle, transparent 84%, rgba(7, 45, 111, 0.03) 85%, transparent 87%);
+  pointer-events: none;
+}
+
+.login-card {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  width: min(100%, 548px);
+  padding: clamp(28px, 4vh, 40px) clamp(20px, 2.8vw, 32px) clamp(20px, 2.5vh, 26px);
+  border-radius: 26px;
+  background: var(--card-white);
+  border: 1px solid rgba(7, 45, 111, 0.11);
+  box-shadow:
+    0 30px 76px -16px rgba(7, 45, 111, 0.2),
+    0 10px 28px -6px rgba(7, 45, 111, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition: box-shadow 0.4s var(--ease-out-expo), border-color 0.4s ease;
+  animation: cardEntrance 0.65s var(--ease-out-expo) both;
+}
+
+@media (hover: hover) {
+  .login-card:hover {
+    border-color: rgba(7, 45, 111, 0.16);
+    box-shadow:
+      0 32px 78px -14px rgba(7, 45, 111, 0.22),
+      0 10px 28px -6px rgba(7, 45, 111, 0.1);
+  }
+}
+
+@keyframes cardEntrance {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.version {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid #e2e9f5;
+  background: #f5f8fd;
+  color: var(--text-secondary);
+  font: 600 10.5px Arial, sans-serif;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.version:hover {
+  border-color: rgba(7, 45, 111, 0.28);
+  background: #ebf1fb;
+}
+
+.version-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand-primary);
+}
+
+.login-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  padding-top: 8px;
+}
+
+.company-logo-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: clamp(12px, 2vh, 18px);
+  animation: fadeSlideUp 0.55s var(--ease-out-expo) 0.12s both;
+}
+
+.company-logo {
+  display: block;
+  width: auto;
+  max-width: min(210px, 72%);
+  max-height: 62px;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+  box-shadow:
+    0 8px 20px rgba(7, 45, 111, 0.14),
+    0 2px 6px rgba(7, 45, 111, 0.08);
+  transition: transform 0.3s var(--ease-out-expo), box-shadow 0.3s ease;
+}
+
+.company-logo:hover {
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: 0 12px 26px rgba(7, 45, 111, 0.18);
+}
+
+.login-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: clamp(16px, 2.5vh, 24px);
+  animation: fadeSlideUp 0.55s var(--ease-out-expo) 0.18s both;
+}
+
+.welcome-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(7, 45, 111, 0.14);
+  background: rgba(7, 45, 111, 0.07);
+  color: var(--brand-primary);
+  font: 700 10px Arial, sans-serif;
+  letter-spacing: 1px;
+}
+
+.welcome-tag mat-icon {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+  color: var(--brand-primary);
+}
+
+.login-heading h2 {
+  position: relative;
+  margin: 0 0 14px;
+  text-align: center;
+  font-size: clamp(26px, 3.6vh, 33px);
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  color: var(--brand-primary);
+}
+
+.login-heading h2::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-primary), var(--brand-gold));
+}
+
+.login-heading p {
+  max-width: 390px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* =========================================================
+   MODERN FORM INPUTS (Angular Material v17 MDC Overrides)
+========================================================= */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: clamp(12px, 2vh, 16px);
+  animation: fadeSlideUp 0.55s var(--ease-out-expo) 0.24s both;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.field-label {
+  margin: 0;
+  padding-left: 2px;
+  color: var(--brand-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.1px;
+  cursor: pointer;
+}
+
+.line-field {
+  width: 100%;
+  --mdc-filled-text-field-container-color: transparent;
+  --mdc-filled-text-field-label-text-color: #64748b;
+  --mdc-filled-text-field-focus-label-text-color: #072d6f;
+  --mdc-filled-text-field-hover-label-text-color: #334155;
+  --mdc-filled-text-field-input-text-color: #072d6f;
+  --mdc-filled-text-field-caret-color: #072d6f;
+}
+
+:host ::ng-deep .line-field .mat-mdc-text-field-wrapper {
+  padding: 0 10px 0 14px !important;
+  border-radius: 13px !important;
+  background-color: var(--field-bg) !important;
+  border: 1.5px solid var(--field-border);
+  box-shadow: 0 1px 2px rgba(7, 45, 111, 0.03);
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s var(--ease-out-expo);
+}
+
+:host ::ng-deep .line-field:hover:not(.mat-focused) .mat-mdc-text-field-wrapper {
+  background-color: var(--field-bg-hover) !important;
+  border-color: #b7c9e6;
+}
+
+:host ::ng-deep .line-field.mat-focused .mat-mdc-text-field-wrapper {
+  background-color: #ffffff !important;
+  border-color: var(--brand-primary);
+  box-shadow:
+    0 0 0 4px rgba(7, 45, 111, 0.12),
+    0 8px 20px -6px rgba(7, 45, 111, 0.16);
+}
+
+:host ::ng-deep .line-field.mat-form-field-invalid:not(.mat-focused) .mat-mdc-text-field-wrapper {
+  border-color: #df6b78;
+  background-color: #fff8f9 !important;
+}
+
+:host ::ng-deep .line-field .mat-mdc-form-field-focus-overlay {
+  display: none !important;
+}
+
+:host ::ng-deep .line-field .mdc-line-ripple {
+  display: none !important;
+}
+
+:host ::ng-deep .line-field .mat-mdc-form-field-flex {
+  align-items: center;
+}
+
+:host ::ng-deep .line-field .mat-mdc-form-field-infix {
+  width: 100%;
+  min-height: 48px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+:host ::ng-deep .line-field .mat-mdc-floating-label {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+:host ::ng-deep .line-field input.mat-mdc-input-element {
+  font-size: 14.5px;
+  font-weight: 400;
+  color: #1f3354;
+  caret-color: var(--brand-primary);
+}
+
+:host ::ng-deep .line-field .mat-mdc-form-field-subscript-wrapper {
+  display: none;
+}
+
+:host ::ng-deep .line-field .mat-mdc-form-field-icon-prefix {
+  display: flex;
+  align-items: center;
+  padding: 0 10px 0 0;
+}
+
+:host ::ng-deep .line-field .mat-mdc-form-field-icon-suffix {
+  display: flex;
+  align-items: center;
+  padding: 0;
+}
+
+.field-prefix {
+  flex: 0 0 auto;
+  margin: 0;
+  color: #6b7f9e;
+  width: 21px;
+  height: 21px;
+  font-size: 21px;
+  transition: color 0.25s ease, transform 0.25s var(--ease-out-expo);
+}
+
+:host ::ng-deep .line-field.mat-focused .field-prefix {
+  color: var(--brand-primary);
+  transform: scale(1.06);
+}
+
+.password-toggle {
+  flex: 0 0 auto;
+  width: 38px !important;
+  height: 38px !important;
+  color: #6b7f9e !important;
+  margin-right: 0;
+  border-radius: 10px !important;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.password-toggle:hover {
+  color: var(--brand-primary) !important;
+  background-color: rgba(7, 45, 111, 0.08) !important;
+}
+
+.password-toggle mat-icon {
+  color: inherit;
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+}
+
+/* =========================================================
+   SUBMIT BUTTON — #072d6f GRADIENT + SHIMMER + CLICK FEEDBACK
+========================================================= */
+button.submit {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: clamp(46px, 6.2vh, 52px);
+  margin-top: clamp(4px, 1vh, 8px);
+  border: none;
+  border-radius: 13px !important;
+  background: linear-gradient(110deg, #072d6f 0%, #0d44a3 55%, #165ad1 100%) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 12px 26px -6px rgba(7, 45, 111, 0.42),
+    0 4px 10px -2px rgba(13, 68, 163, 0.24) !important;
+  transition:
+    transform 0.28s var(--ease-out-expo),
+    box-shadow 0.28s var(--ease-out-expo),
+    filter 0.25s ease,
+    opacity 0.25s ease;
+}
+
+button.submit::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.26) 50%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  pointer-events: none;
+  transition: transform 0.65s var(--ease-out-expo);
+}
+
+:host ::ng-deep button.submit .mdc-button__label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+button.submit:not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 18px 34px -6px rgba(7, 45, 111, 0.48),
+    0 6px 14px -2px rgba(22, 90, 209, 0.3) !important;
+  filter: brightness(1.06);
+}
+
+button.submit:not(:disabled):hover::before {
+  transform: translateX(340%) skewX(-18deg);
+}
+
+button.submit:not(:disabled):active {
+  transform: translateY(0) scale(0.985);
+  box-shadow:
+    0 6px 14px -4px rgba(7, 45, 111, 0.4),
+    0 2px 6px rgba(13, 68, 163, 0.24) !important;
+}
+
+button.submit:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 3px;
+}
+
+button.submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: 0 4px 12px rgba(7, 45, 111, 0.16) !important;
+}
+
+.submit-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font: 700 13.5px Arial, sans-serif;
+  letter-spacing: 0.4px;
+}
+
+.submit-content mat-icon {
+  width: 19px;
+  height: 19px;
+  font-size: 19px;
+}
+
+.submit-arrow {
+  transition: transform 0.28s var(--ease-out-expo);
+}
+
+button.submit:not(:disabled):hover .submit-arrow {
+  transform: translateX(5px);
+}
+
+/* =========================================================
+   ERROR, SECURITY NOTE & CARD FOOTER
+========================================================= */
+.error-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 12px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  border: 1px solid #f5c2c7;
+  background: #fff5f6;
+  color: #a92836;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  animation: errorShake 0.4s var(--ease-out-expo) both;
+}
+
+@keyframes errorShake {
+  0% {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.error-message mat-icon {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  margin-top: 1px;
+}
+
+.security-note {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: clamp(12px, 2vh, 18px);
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: #f4f7fc;
+  border: 1px solid #e3ebf7;
+  text-align: left;
+  color: var(--text-body);
+  font-size: 11.5px;
+  line-height: 1.42;
+  animation: fadeSlideUp 0.55s var(--ease-out-expo) 0.3s both;
+}
+
+.security-note mat-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  font-size: 16px;
+  color: var(--brand-primary);
+}
+
+.login-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 16px;
+  color: var(--brand-primary);
+  opacity: 0.72;
+  white-space: nowrap;
+  font: 700 9.5px Arial, sans-serif;
+  letter-spacing: 0.9px;
+}
+
+.bottom-line {
+  flex: 1;
+  min-width: 8px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(7, 45, 111, 0.2), transparent);
+}
+
+/* =========================================================
+   RIGHT-ALIGNED FLOATING FOOTER PILL
+========================================================= */
+.page-footer {
+  position: fixed;
+  bottom: 14px;
+  right: clamp(20px, 3.6vw, 48px);
+  left: auto;
+  z-index: 20;
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(7, 45, 111, 0.14);
+  box-shadow:
+    0 12px 32px -6px rgba(7, 45, 111, 0.18),
+    0 2px 8px rgba(7, 45, 111, 0.06);
+  text-align: right;
+  white-space: nowrap;
+  animation: fadeSlideUp 0.6s var(--ease-out-expo) 0.35s both;
+}
+
+.copy-right {
+  margin: 0;
+  color: var(--brand-primary);
+  font: 600 11.5px Arial, sans-serif;
+}
+
+.last-updated {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding-left: 14px;
+  border-left: 1px solid rgba(7, 45, 111, 0.16);
+  color: var(--text-secondary);
+  font: 500 10.5px Arial, sans-serif;
+}
+
+.last-updated mat-icon {
+  width: 13px;
+  height: 13px;
+  font-size: 13px;
+  color: var(--brand-primary);
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* =========================================================
+   RESPONSIVE BREAKPOINTS
+========================================================= */
+
+/* Tablet / Medium Laptop (768px - 1024px) */
+@media (max-width: 1024px) and (min-width: 768px) {
+  .content {
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+  }
+
+  .brand-content {
+    padding: 24px 66px 84px 24px;
+  }
+
+  .wave-divider {
+    width: 68px;
+  }
+
+  .temple-name {
+    font-size: clamp(21px, 2.7vw, 29px);
+  }
+
+  .right-side {
+    padding: 24px 16px 76px 12px;
+  }
+
+  .login-card {
+    max-width: 470px;
+    padding: 26px 22px 18px;
+  }
+
+  .page-footer {
+    right: 22px;
+    gap: 10px;
+    padding: 7px 16px;
+  }
+}
+
+/* Short Laptop / Desktop Screens */
+@media (max-height: 700px) and (min-width: 768px) {
+  .brand-content {
+    padding-top: 18px;
+    padding-bottom: 66px;
+  }
+
+  .temple-details {
+    gap: 9px;
+  }
+
+  .temple-logo-wrapper {
+    width: clamp(78px, 14.5vh, 114px);
+  }
+
+  .temple-name {
+    font-size: clamp(20px, 2.4vw, 29px);
+  }
+
+  .temple-description {
+    font-size: 12px;
+    line-height: 1.45;
+  }
+
+  .right-side {
+    padding-top: 16px;
+    padding-bottom: 68px;
+  }
+
+  .login-card {
+    padding: 22px 24px 16px;
+  }
+
+  .company-logo-wrapper {
+    margin-bottom: 10px;
+  }
+
+  .company-logo {
+    max-height: 48px;
+  }
+
+  .login-heading {
+    margin-bottom: 12px;
+  }
+
+  .login-heading h2 {
+    font-size: 24px;
+    margin-bottom: 12px;
+  }
+
+  .login-form {
+    gap: 10px;
+  }
+
+  :host ::ng-deep .line-field .mat-mdc-form-field-infix {
+    min-height: 44px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  button.submit {
+    height: 45px;
+    margin-top: 4px;
+  }
+
+  .security-note {
+    margin-top: 10px;
+    padding: 7px 10px;
+    font-size: 10.5px;
+  }
+
+  .login-bottom {
+    margin-top: 10px;
+  }
+
+  .page-footer {
+    bottom: 10px;
+    padding: 6px 18px;
+  }
+}
+
+/* Very Short Desktop Screens */
+@media (max-height: 580px) and (min-width: 768px) {
+  .content {
+    min-height: auto;
+  }
+
+  .page-footer {
+    position: static;
+    align-self: flex-end;
+    margin: 10px 28px 14px auto;
+  }
+
+  .brand-content,
+  .right-side {
+    padding-bottom: 24px;
+  }
+}
+
+/* Mobile & Portrait Tablet (< 768px) */
+@media (max-width: 767px) {
+  .main {
+    background: var(--right-surface);
+  }
+
+  .alert-banner {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    margin: 10px auto 0;
+    width: min(calc(100% - 20px), 480px);
+    animation: fadeSlideUp 0.5s var(--ease-out-expo) both;
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    min-height: auto;
+  }
+
+  .left-side {
+    flex: 0 0 auto;
+    border-bottom-left-radius: 28px;
+    border-bottom-right-radius: 28px;
+    box-shadow: 0 14px 36px -8px rgba(7, 45, 111, 0.34);
+  }
+
+  .wave-divider {
+    display: none;
+  }
+
+  .brand-content {
+    padding: 20px 18px 22px;
+    gap: 10px;
+  }
+
+  .brand-badge {
+    padding: 5px 12px;
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+
+  .brand-badge mat-icon {
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+  }
+
+  .temple-details {
+    gap: 8px;
+  }
+
+  .temple-logo-wrapper {
+    width: clamp(72px, 16vw, 92px);
+    border-width: 2.5px;
+    box-shadow:
+      0 0 0 5px rgba(248, 222, 157, 0.14),
+      0 12px 24px rgba(2, 12, 36, 0.34);
+  }
+
+  .logo-halo {
+    inset: -9px;
+  }
+
+  .logo-halo::after {
+    top: -2px;
+    width: 6px;
+    height: 6px;
+  }
+
+  .temple-name {
+    font-size: clamp(20px, 5.2vw, 26px);
+    line-height: 1.36;
+  }
+
+  .gold-divider,
+  .temple-description,
+  .brand-bottom {
+    display: none;
+  }
+
+  .temple-subtitle {
+    font-size: 10.5px;
+    letter-spacing: 0.6px;
+  }
+
+  .right-side {
+    flex: 1 0 auto;
+    justify-content: flex-start;
+    padding: 18px 14px 16px;
+    background: transparent;
+  }
+
+  .right-ornament {
+    display: none;
+  }
+
+  .login-card {
+    width: min(100%, 500px);
+    padding: 24px 18px 18px;
+    border-radius: 22px;
+  }
+
+  .version {
+    top: 12px;
+    right: 12px;
+    font-size: 9.5px;
+    padding: 4px 9px;
+  }
+
+  .company-logo-wrapper {
+    margin-bottom: 12px;
+  }
+
+  .company-logo {
+    max-width: 165px;
+    max-height: 48px;
+  }
+
+  .welcome-tag {
+    font-size: 9.5px;
+    margin-bottom: 8px;
+  }
+
+  .login-heading {
+    margin-bottom: 14px;
+  }
+
+  .login-heading h2 {
+    font-size: 24px;
+    margin-bottom: 12px;
+  }
+
+  .login-heading p {
+    font-size: 12px;
+  }
+
+  .login-form {
+    gap: 11px;
+  }
+
+  :host ::ng-deep .line-field .mat-mdc-form-field-infix {
+    min-height: 46px;
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+
+  button.submit {
+    height: 48px;
+  }
+
+  .security-note {
+    margin-top: 12px;
+    padding: 8px 11px;
+    font-size: 10.5px;
+  }
+
+  .login-bottom {
+    margin-top: 14px;
+    font-size: 8.5px;
+  }
+
+  .page-footer {
+    position: static;
+    flex-direction: column;
+    align-items: flex-end;
+    align-self: flex-end;
+    gap: 2px;
+    margin: 4px 14px 14px auto;
+    padding: 8px 16px;
+    border-radius: 16px;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .last-updated {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .copy-right {
+    font-size: 10.5px;
+  }
+
+  .last-updated {
+    font-size: 10px;
+  }
+}
+
+/* Small Mobile Phones (<= 380px) */
+@media (max-width: 380px) {
+  .brand-content {
+    padding: 16px 14px 18px;
+  }
+
+  .right-side {
+    padding: 14px 10px 12px;
+  }
+
+  .login-card {
+    padding: 20px 16px 14px;
+  }
+
+  .company-logo {
+    max-width: 145px;
+  }
+
+  .login-bottom {
+    font-size: 8px;
+    gap: 6px;
+  }
+}
+
+/* =========================================================
+   ACCESSIBILITY — REDUCED MOTION
+========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  .left-side::before,
+  .glow-one,
+  .glow-two,
+  .temple-logo-wrapper::before,
+  .logo-halo,
+  .status-dot::after,
+  .alert-banner,
+  .alert-text,
+  .login-card,
+  .brand-badge,
+  .temple-logo-wrapper,
+  .temple-name-wrapper,
+  .gold-divider,
+  .temple-subtitle,
+  .temple-description,
+  .system-indicator,
+  .company-logo-wrapper,
+  .login-heading,
+  .login-form,
+  .error-message,
+  .security-note,
+  .page-footer {
+    animation: none !important;
+  }
+
+  .alert-text {
+    width: auto;
+    white-space: normal;
+    padding-left: 0;
+  }
+
+  .temple-logo-wrapper,
+  .temple-image,
+  .company-logo,
+  .brand-badge,
+  .login-card,
+  button.submit,
+  button.submit::before,
+  .submit-arrow,
+  .field-prefix,
+  :host ::ng-deep .line-field .mat-mdc-text-field-wrapper {
+    transition: none !important;
+  }
+}

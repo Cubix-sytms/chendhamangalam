@@ -1,0 +1,89 @@
+<app-header></app-header>
+<app-spinner *ngIf="loading"></app-spinner>
+
+<div class="report-container">
+
+<div class="icon-container">
+  <button mat-icon-button matTooltip="Back to previous page" (click)="goBack()">
+    <span class="material-icons">arrow_back</span>
+  </button>
+  <button mat-icon-button matTooltip="Make PDF" (click)="generatePDF()">
+    <span class="material-icons">print</span>
+  </button>
+  <app-report-column-picker
+    [columnList]="columnList"
+    [columns]="columns"
+    (columnToggle)="toggleColumn($event)"
+  ></app-report-column-picker>
+  <!-- <button mat-icon-button matTooltip="Export to Spreadsheet" >
+        <span class="material-icons">grid_view</span>
+    </button> -->
+</div>
+<div id="print-section">
+  <div class="header-print">
+    <h3 class="templename"
+    >
+      {{ templeName }}
+    </h3>
+    <h4 
+    >
+      {{ templeAddress }}
+    </h4>
+
+    <h2  
+    >
+      Vihidham List
+    </h2>
+    <!-- <p
+     class="date"
+    >
+      {{ formatDateToDDMMYYYY(fromDate) }} to {{ formatDateToDDMMYYYY(toDate) }}
+    </p> -->
+    <hr/>
+  </div>
+  
+
+  <div class="body-print">
+    <div id="pdf-content" *ngIf="data.length > 0"> 
+   <div class="vazhipad-upi">
+    <!-- <h4 class="tabble-heading">{{"VAZHIPAD" | translate }}</h4> -->
+    <table>
+      <thead>
+        <tr>
+          <!-- <th>{{ "BILL NO" | translate }}</th>
+          <th>{{ "BILLDATE" | translate }}</th>
+          <th>{{ "Counter" | translate}}</th> -->
+          <th *ngIf="columns['vazhipad']">Vazhipad</th>
+
+          <th *ngIf="columns['vihidhamType']">Vihidham Type</th>   
+                              <th *ngIf="columns['rate']" class="number" >Rate</th>
+                              <th *ngIf="columns['fromDate']" >From date</th>
+                              <th *ngIf="columns['toDate']" >To date</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let data of paginatedData">
+            <td *ngIf="columns['vazhipad']">{{getVazhipadNameById(data.VazhId)}}</td>
+            <td *ngIf="columns['vihidhamType']">{{data.VC_Name}}</td>
+            <td *ngIf="columns['rate']">{{data.Rate}}</td>
+            <td *ngIf="columns['fromDate']">{{data.FDate | date:'dd-MM-yyyy' }}</td>
+            <td *ngIf="columns['toDate']">{{data.ToDate  | date:'dd-MM-yyyy' }}</td>
+        </tr>  
+      </tbody>
+    </table>
+   </div>
+    </div>
+    <app-report-pagination
+      [totalItems]="data.length"
+      [currentPage]="currentPage"
+      [pageSize]="pageSize"
+      (pageChange)="onPageChange($event)"
+      (pageSizeChange)="onPageSizeChange($event)"
+    ></app-report-pagination>
+    <div class="nodataFound" *ngIf="data.length === 0">
+      <h2></h2>
+    </div>
+    <hr />
+  </div>
+</div>
+</div>
