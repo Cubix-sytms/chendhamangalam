@@ -1,5 +1,12 @@
 import { NameTransliterationDirective } from '../../../shared/directives/name-transliteration.directive';
-import { Component, DestroyRef, inject } from '@angular/core';
+import {
+  buildStandardReceiptDocument,
+  buildThermalReceiptDocument,
+  openPrintDocument,
+  resolvePrinterLayout,
+  resolveTempleAddress,
+} from '../../../shared/utils/receipt-print.utils';
+import { ChangeDetectorRef, Component, DestroyRef, ElementRef, inject, ViewChild } from '@angular/core';
 import { MatInputModule } from '@angular/material/input';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatIconModule } from '@angular/material/icon';
@@ -68,12 +75,24 @@ export class CreditcollectionComponent {
   isSubmitting: boolean = false;
   allData: any[] = [];
   hasFilteredData: boolean = false;
+  duplicateBillData: any;
   private destroyRef = inject(DestroyRef);
+
+  @ViewChild('receiptTemplate') receiptTemplate?: ElementRef<HTMLElement>;
+  @ViewChild('duplicateReceiptTemplate') duplicateReceiptTemplate?: ElementRef<HTMLElement>;
+  @ViewChild('thermalReceiptTemplate') thermalReceiptTemplate?: ElementRef<HTMLElement>;
+  @ViewChild('thermalDuplicateReceiptTemplate') thermalDuplicateReceiptTemplate?: ElementRef<HTMLElement>;
+
+  get resolvedTempleAddress(): string {
+    return resolveTempleAddress(this.templeAddress);
+  }
+
   constructor(
     private service: MasterService,
     private fb: FormBuilder,
     private notification: ToastrService,
-    private ts: TranslateService
+    private ts: TranslateService,
+    private cdr: ChangeDetectorRef
   ) {
     this.lang = localStorage.getItem('Language');
     this.templeName = localStorage.getItem('TempleName');
@@ -114,6 +133,7 @@ export class CreditcollectionComponent {
     this.currentDate = this.getCurrentDateMMYY();
     // this.getBillNumber();
     this.instanoValidation();
+    this.loadAllCreditCollection();
 
     this.searchForm
       .get('searchBillNo')
@@ -123,8 +143,24 @@ export class CreditcollectionComponent {
         switchMap((val: string) => {
           const searchValue = (val || '').trim();
           if (!searchValue) {
-            this.clearCreditCollectionData();
-            return of(null);
+            return this.service
+              .getNadavaravBillNumber({ Type: 'DevoteeDue', Code: '' })
+              .pipe(
+                map((res) => ({
+                  rows: Array.isArray(res) ? res : [],
+                  searchValue: '',
+                  matchedMid: undefined,
+                  allowUnmatchedFallback: true,
+                })),
+                catchError(() =>
+                  of({
+                    rows: [],
+                    searchValue: '',
+                    matchedMid: undefined,
+                    allowUnmatchedFallback: true,
+                  })
+                )
+              );
           }
           const currentMid = (this.CreditForm.get('MID')?.value ?? '').toString().trim();
           return this.fetchDueRowsWithFallback(searchValue, currentMid);
@@ -224,6 +260,20 @@ export class CreditcollectionComponent {
     this.hasFilteredData = false;
   }
 
+  loadAllCreditCollection() {
+    this.service
+      .getNadavaravBillNumber({ Type: 'DevoteeDue', Code: '' })
+      .subscribe({
+        next: (data) => {
+          const rows = Array.isArray(data) ? data : [];
+          this.applyCreditCollectionData(rows, '', undefined, true);
+        },
+        error: () => {
+          this.clearCreditCollectionData();
+        },
+      });
+  }
+
   getCreditCollection(explicitSearch?: string, matchedMid?: string) {
     const searchValue = (
       explicitSearch ??
@@ -233,7 +283,7 @@ export class CreditcollectionComponent {
       .toString()
       .trim();
     if (!searchValue) {
-      this.clearCreditCollectionData();
+      this.loadAllCreditCollection();
       return;
     }
     const cleanMid = (matchedMid ?? this.CreditForm.get('MID')?.value ?? '')
@@ -311,6 +361,29 @@ export class CreditcollectionComponent {
       .toLowerCase();
   }
 
+  private matchesCreditSearch(
+    item: any,
+    searchValue: string,
+    matchedMid?: string
+  ): boolean {
+    const normalizedSearch = searchValue.toLowerCase();
+    const mobile = String(
+      item.MobileNo ?? item.Mobile ?? item.mobileNo ?? item.mobile ?? ''
+    )
+      .trim()
+      .toLowerCase();
+    const mid = String(item.MID ?? item.Mid ?? item.mid ?? '').trim();
+    const billNo = String(item.BillNo ?? '').trim().toLowerCase();
+    const name = String(item.Name ?? '').trim().toLowerCase();
+
+    return Boolean(
+      (mobile && mobile.includes(normalizedSearch)) ||
+      (mid && (mid === searchValue || (matchedMid && mid === matchedMid))) ||
+      (billNo && billNo.includes(normalizedSearch)) ||
+      (name && name.includes(normalizedSearch))
+    );
+  }
+
   private applyCreditCollectionData(
     data: any,
     searchValue: string,
@@ -318,8 +391,23 @@ export class CreditcollectionComponent {
     allowUnmatchedFallback: boolean = true
   ) {
     const rows = Array.isArray(data) ? data : [];
-    this.allData = rows;
-    this.creditCollectionData = rows
+    const trimmedSearch = (searchValue || '').trim();
+
+    if (!trimmedSearch) {
+      this.allData = rows;
+      this.creditCollectionData = rows
+        .filter((item: any) => this.isDueRow(item))
+        .sort((a: any, b: any) => {
+          const billA = Number(a.BillNo) || 0;
+          const billB = Number(b.BillNo) || 0;
+          return billA - billB;
+        });
+      this.filteredData = [...this.creditCollectionData];
+      this.hasFilteredData = this.filteredData.length > 0;
+      return;
+    }
+
+    const dueRows = rows
       .filter((item: any) => this.isDueRow(item))
       .sort((a: any, b: any) => {
         const billA = Number(a.BillNo) || 0;
@@ -327,33 +415,24 @@ export class CreditcollectionComponent {
         return billA - billB;
       });
 
-    const normalizedSearch = searchValue.toLowerCase();
-    const matches = this.creditCollectionData.filter((item: any) => {
-      const mobile = String(
-        item.MobileNo ?? item.Mobile ?? item.mobileNo ?? item.mobile ?? ''
-      )
-        .trim()
-        .toLowerCase();
-      const mid = String(item.MID ?? item.Mid ?? item.mid ?? '').trim();
-      const billNo = String(item.BillNo ?? '').trim().toLowerCase();
-      const name = String(item.Name ?? '').trim().toLowerCase();
+    const matches = dueRows.filter((item: any) =>
+      this.matchesCreditSearch(item, trimmedSearch, matchedMid)
+    );
 
-      return (
-        (mobile && mobile.includes(normalizedSearch)) ||
-        (mid && (mid === searchValue || (matchedMid && mid === matchedMid))) ||
-        (billNo && billNo.includes(normalizedSearch)) ||
-        (name && name.includes(normalizedSearch))
+    if (!allowUnmatchedFallback) {
+      this.allData = rows.filter((item: any) =>
+        this.matchesCreditSearch(item, trimmedSearch, matchedMid)
       );
-    });
-
-    // When queried specifically by Code, display returned due rows even if the
-    // backend omits MobileNo/MID columns; when querying all rows, require a match.
-    this.filteredData =
-      matches.length > 0
-        ? matches
-        : allowUnmatchedFallback
-          ? [...this.creditCollectionData]
-          : [];
+      this.creditCollectionData = dueRows;
+      this.filteredData = matches;
+    } else {
+      this.allData = rows;
+      this.creditCollectionData = dueRows;
+      // When queried specifically by Code, display returned due rows even if the
+      // backend omits MobileNo/MID columns.
+      this.filteredData =
+        matches.length > 0 ? matches : [...this.creditCollectionData];
+    }
     this.hasFilteredData = this.filteredData.length > 0;
   }
 
@@ -423,22 +502,22 @@ export class CreditcollectionComponent {
         next: (data) => {
           if (data.RespStatus === 'I') {
             const billNo = data.BillNo;
-            this.lastBillnumber = billNo;
-            this.notification.success(data.RespMsg);
-            setTimeout(() => {
-              this.printCreditCollection();
-            }, 200);
-
-            this.isSubmitting = false;
-            const activeMobile = (
-              this.CreditForm.value.Mobile ||
-              this.searchForm.get('searchBillNo')?.value ||
-              ''
-            )
+            const activeSearch = (this.searchForm.get('searchBillNo')?.value ?? '')
               .toString()
               .trim();
-            if (activeMobile) {
-              this.getCreditCollection(activeMobile, this.CreditForm.value.MID?.toString());
+            const activeMid = this.CreditForm.value.MID?.toString();
+            this.lastBillnumber = billNo;
+            this.today = new Date();
+            this.notification.success(data.RespMsg);
+            this.cdr.detectChanges();
+            this.printCreditCollection();
+            this.Reset();
+
+            this.isSubmitting = false;
+            if (activeSearch) {
+              this.getCreditCollection(activeSearch, activeMid);
+            } else {
+              this.loadAllCreditCollection();
             }
           } else {
             this.isSubmitting = false;
@@ -530,193 +609,113 @@ export class CreditcollectionComponent {
   // }
 
   printCreditCollection() {
-    if (this.printerLayOut == 'laser') {
-      this.printReciept();
-    } else if (this.printerLayOut == 'inkJet') {
-      this.printReciept();
-    } else if (this.printerLayOut == 'thermal') {
+    const layout = resolvePrinterLayout(this.printerLayOut);
+    if (layout === 'thermal') {
       this.printThermlRecipt();
-    } else if (this.printerLayOut == 'dotMetrix') {
-      this.printReciept();
-    } else if (this.printerLayOut == 'lasera5') {
+    } else {
       this.printReciept();
     }
   }
 
   printReciept() {
-    const printContents = document.getElementById('receipt')?.innerHTML;
-    const printWindow = window.open('', '_blank', 'height=500, width=800');
-    if (printWindow) {
-      printWindow.document.open();
-      printWindow.document.write(`
-      <html>
-        <head>
-          <title>Print Receipt</title>
-          <style>
-            body {
-              margin: 0;
-              padding: 0;
-              font-family: Arial, sans-serif;
-              font-size: 12pt;
-              font-weight:bold;
-            }
-            #receipt, #duplicateRecipt {
-              width: 6in; /* Width in inches */
-              height: 4in; /* Height in inches */
-              position: relative;
-            }
-            div {
-              position: absolute;
-            }
-          </style>
-        </head>
-        <body>
-          ${printContents}
-        </body>
-      </html>
-    `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
-      this.Reset();
-    } else {
-      console.error('Failed to open print window!');
+    const printContents = this.receiptTemplate?.nativeElement?.innerHTML;
+    if (!printContents) {
+      console.error('No content found to print!');
+      return;
     }
+
+    openPrintDocument(
+      buildStandardReceiptDocument(printContents, {
+        fontSize: '12pt',
+        fontWeight: 'bold',
+        absoluteDivs: true,
+      })
+    );
   }
 
   printThermlRecipt() {
-    const printContents = document.getElementById('thermalreceipt')?.innerHTML;
-    const printWindow = window.open('', '_blank', 'height=500, width=800');
-    if (printWindow) {
-      printWindow.document.open();
-      printWindow.document.write(`
-      <html>
-        <head>
-          <title>Print Receipt</title>
-          <style>
-             body {
-              margin: 10px;
-              padding: 0;
-              
-             font-family:Manjari;
-              
-              text-align: left;
-            }
-
-            .receipt-page {
-              position: relative;
-              width: 80mm;;
-              height: auto;
-              margin: 0 auto;
-              padding: 10px;
-              overflow: hidden;
-              page-break-after: auto;
-              // border: 1px dashed #000;
-              
-            }
-
-            .receipt-header {
-              font-size: 12pt;
-              font-weight: bold;
-              text-align: center;
-              margin-bottom: 2px;
-              font-family:Manjari;
-            }
-
-            .receipt-sub-header {
-              font-size: 6pt;
-              text-align: center;
-              margin-bottom: 5px;
-              font-family:Manjari;
-              // font-weight: bold;
-            }
-
-            hr {
-              border: 0;
-              border-top: 1px dashed black;
-              margin: 8px 0px;
-            }
-              .receipt-contentbill{
-              margin-top:10px;
-              }
-
-            .receipt-content {
-              text-align: left;
-              font-size: 10pt;
-              margin-bottom: 5px;
-              margin-top:10px;
-              margin-top:5px;
-              font-family:Manjari;
-              font-weight: bold;
-            }
-              .receipt-content-vd{
-              text-align: left;
-              font-size: 12pt;
-              margin-bottom: 10px;
-              margin-top:10px;
-              
-              font-family:Manjari;
-              font-weight: bold;
-              }
-              .receipt-contents {
-              text-align: left;
-              font-size: 10pt;
-              
-              margin-top:10px;
-              font-family:Manjari;
-            }
-
-            .receipt-total {
-              margin-top: 10px 0px;
-               margin-bottom: 10px 0px;
-              font-weight: bold;
-              font-size: 12pt;
-              border-top: 1px solid #000;
-              border-bottom: 1px dashed #000;
-              padding-bottom: 10px;
-              padding-top: 10px;
-              text-align: left;
-            }
-           .receipt-rq{
-            margin-top: 10px;
-              font-weight: bold;
-              font-size: 11pt;
-              
-              // padding-top: 5px;
-              text-align: left;
-            }
-              .receipt-footer-ut{
-              font-size: 9pt;
-              margin-top: 2px;
-              font-style: italic;
-              text-align: left;
-              }
-            .receipt-footer {
-              font-size: 9pt;
-              margin-top: 3px;
-              font-style: italic;
-              text-align: left;
-            }
-            .nd{
-            font-size: 18pt;
-            font-weight:bold;
-
-            }
-          </style>
-        </head>
-        <body>
-          ${printContents}
-        </body>
-      </html>
-    `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
-    } else {
-      console.error('Failed to open print window!');
+    const printContents = this.thermalReceiptTemplate?.nativeElement?.innerHTML;
+    if (!printContents) {
+      console.error('No content found to print!');
+      return;
     }
+
+    openPrintDocument(buildThermalReceiptDocument(printContents));
+  }
+
+  duplicateBill(item: any) {
+    this.duplicateBillData = item;
+    const payLoad = {
+      BillNo: item?.BillNo,
+      Userid: this.userId,
+      CounterId: this.CounterId,
+      Type: 'CreditCollection',
+    };
+
+    this.service.duplicateCount(payLoad).subscribe({
+      next: () => {
+        this.cdr.detectChanges();
+        this.printDuplicateCreditCollection();
+      },
+      error: () => {
+        this.cdr.detectChanges();
+        this.printDuplicateCreditCollection();
+      },
+    });
+  }
+
+  printDuplicateCreditCollection() {
+    const layout = resolvePrinterLayout(this.printerLayOut);
+    if (layout === 'thermal') {
+      this.printDuplicateThermalCreditCollection();
+    } else {
+      this.printDuplicateStandardCreditCollection();
+    }
+  }
+
+  private printDuplicateStandardCreditCollection() {
+    const printContents = this.duplicateReceiptTemplate?.nativeElement?.innerHTML;
+    if (!printContents) {
+      console.error('No content found to print!');
+      return;
+    }
+
+    openPrintDocument(
+      buildStandardReceiptDocument(printContents, {
+        fontSize: '12pt',
+        fontWeight: 'bold',
+        absoluteDivs: true,
+      })
+    );
+  }
+
+  private printDuplicateThermalCreditCollection() {
+    const printContents = this.thermalDuplicateReceiptTemplate?.nativeElement?.innerHTML;
+    if (!printContents) {
+      console.error('No content found to print!');
+      return;
+    }
+
+    openPrintDocument(buildThermalReceiptDocument(printContents));
+  }
+
+  getRowMobile(item: any): string {
+    return String(
+      item?.MobileNo ??
+        item?.Mobile ??
+        item?.mobileNo ??
+        item?.mobile ??
+        this.CreditForm.get('Mobile')?.value ??
+        ''
+    ).trim();
+  }
+
+  getRowMid(item: any): string {
+    return String(item?.MID ?? item?.Mid ?? item?.mid ?? '').trim();
+  }
+
+  getRowTrnsModeRaw(item: any): string {
+    return String(item?.TrnsMode ?? item?.Trnsmode ?? item?.trnsMode ?? item?.TrnMode ?? 'CS').trim();
   }
   getTransactionType(transmode: string): string {
     switch (transmode) {
@@ -810,10 +809,9 @@ export class CreditcollectionComponent {
             Address: '',
             MID: '',
           });
-          this.allData = [];
-          this.creditCollectionData = [];
-          this.filteredData = [];
-          this.hasFilteredData = false;
+          if (!this.searchForm.get('searchBillNo')?.value?.trim()) {
+            this.loadAllCreditCollection();
+          }
 
           // Warning toaster
           this.notification.warning(

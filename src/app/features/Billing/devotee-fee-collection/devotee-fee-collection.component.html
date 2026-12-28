@@ -147,6 +147,7 @@
         <div class="fc-search-box">
           <mat-icon>search</mat-icon>
           <input type="text" [(ngModel)]="DevoteemobileNumber"
+            (ngModelChange)="onSearchInputChange($event)"
             [placeholder]="'Search by Mobile number' | translate"
             (keyup.enter)="searchByDevoteeByMobileNumber()"
             aria-label="Search by mobile number" />
@@ -167,6 +168,7 @@
               <th>{{ 'feecollection.Month' | translate }}</th>
               <th>{{ 'feecollection.Year' | translate }}</th>
               <th class="fc-numeric">{{ 'AMOUNT' | translate }}</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -178,9 +180,16 @@
               <td>{{ getRowMonth(item) }}</td>
               <td>{{ getRowYear(item) }}</td>
               <td class="fc-numeric">{{ item.Amount }}</td>
+              <td class="fc-actions">
+                <button type="button" class="fc-icon-action" title="Duplicate Print"
+                  *ngIf="item.TrnStatus !== 'C' && item.TranStatus !== 'C'"
+                  (click)="duplicateBill(item)">
+                  <mat-icon>print</mat-icon>
+                </button>
+              </td>
             </tr>
             <tr *ngIf="!devoteeFeeeCollectiondetails || devoteeFeeeCollectiondetails.length === 0">
-              <td colspan="7" class="fc-empty">No records found</td>
+              <td colspan="8" class="fc-empty">No records found</td>
             </tr>
           </tbody>
         </table>
@@ -250,7 +259,8 @@
 </div>
 
 <div
-  id="receipt"
+  #receiptTemplate
+  id="fc-receipt"
   style="
     width: 6in;
     min-height: 4in;
@@ -360,5 +370,182 @@
       }})
       <span style="float: right">Counter: {{ this.CounterId }}</span>
     </div>
+  </div>
+</div>
+
+<div #thermalReceiptTemplate id="fc-thermal-receipt" style="display: none;">
+  <div class="receipt-page">
+    <div class="receipt-header" *ngIf="templeName">{{ templeName }}</div>
+    <div class="receipt-sub-header" *ngIf="resolvedTempleAddress">{{ resolvedTempleAddress }}</div>
+    <hr />
+    <div class="receipt-title">Fee Collection</div>
+    <div class="receipt-row">
+      <span>Date: {{ formatDateToDDMMYYYY(todayDate) }}</span>
+      <span>No: {{ feeCollctionForm.get("BillNo")?.value }}</span>
+    </div>
+    <hr />
+    <div class="receipt-content">Name: {{ feeCollctionForm.get("Name")?.value }}</div>
+    <div class="receipt-content" *ngIf="feeCollctionForm.get('Address')?.value">
+      Address: {{ feeCollctionForm.get("Address")?.value }}
+    </div>
+    <div class="receipt-content">
+      Item: {{ getItemNameById(feeCollctionForm.get("ItemType")?.value) }}
+    </div>
+    <div class="receipt-content">
+      {{ "feecollection.Month" | translate }}: {{ getSelectedReceiptMonth() || "No months Selected" }}
+    </div>
+    <div class="receipt-content" *ngIf="getSelectedReceiptYear()">
+      {{ "feecollection.Year" | translate }}: {{ getSelectedReceiptYear() }}
+    </div>
+    <div class="receipt-content">
+      {{ "feecollection.Amount" | translate }}: {{ feeCollctionForm.get("Amount")?.value }}
+    </div>
+    <div class="receipt-total">
+      Total Amount: {{ feeCollctionForm.get("totalAmount")?.value }}
+    </div>
+    <div class="receipt-footer-ut">
+      User: {{ name }} ({{ getTransactionType(feeCollctionForm.get("TransMode")?.value) }})
+    </div>
+    <div class="receipt-footer-ut">Counter: {{ CounterId }}</div>
+  </div>
+</div>
+
+<div
+  #duplicateReceiptTemplate
+  id="fc-duplicate-receipt"
+  style="
+    width: 6in;
+    min-height: 4in;
+    display: none;
+    font-size: 12px;
+    font-family: Arial, sans-serif;
+    padding: 0;
+    border: none;
+    position: relative;
+    box-sizing: border-box;
+  "
+>
+  <div
+    style="
+      position: relative;
+      top: 3.5cm;
+      margin-left: 0.5cm;
+      margin-right: 2cm;
+    "
+  >
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 5px">
+      <tr>
+        <td>
+          <strong>Bill No:</strong> {{ duplicateBillData?.BillNo }}
+        </td>
+        <td style="text-align: right">
+          <strong>Bill Date:</strong> {{ formatRowBillDate(duplicateBillData?.BillDate) }}
+        </td>
+      </tr>
+    </table>
+
+    <h3 style="text-align: center; margin: 4px 0; text-transform: uppercase">
+      Fee collection
+    </h3>
+    <hr style="border: 1px solid black; margin: 4px 0" />
+
+    <table style="width: 100%; border-collapse: collapse; margin-bottom: 5px">
+      <tr *ngIf="duplicateBillData?.Name">
+        <td>
+          <strong>Name:</strong> {{ duplicateBillData?.Name }}
+        </td>
+      </tr>
+      <tr *ngIf="getRowAddress(duplicateBillData)">
+        <td colspan="2">
+          <strong>Address:</strong> {{ getRowAddress(duplicateBillData) }}
+        </td>
+      </tr>
+    </table>
+
+    <table
+      style="width: 100%; border-collapse: collapse; margin-top: 10px"
+      border="1"
+    >
+      <thead>
+        <tr style="background-color: #f0f0f0">
+          <th style="text-align: left; padding: 4px">Item</th>
+          <th colspan="2" style="text-align: left; padding: 4px">Month</th>
+          <th style="text-align: left; padding: 4px">Year</th>
+          <th style="text-align: right; padding: 4px">Amount</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="padding: 4px">
+            {{ getRowItemName(duplicateBillData) }}
+          </td>
+          <td style="padding: 4px" colspan="2">
+            {{ getRowMonth(duplicateBillData) }}
+          </td>
+          <td style="padding: 4px">
+            {{ getRowYear(duplicateBillData) }}
+          </td>
+          <td style="text-align: right; padding: 4px">
+            {{ duplicateBillData?.Amount }}
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4" style="text-align: right; padding: 4px">
+            <strong>Total:</strong>
+          </td>
+          <td style="text-align: right; padding: 4px">
+            <strong>{{ duplicateBillData?.TotalAmt ?? duplicateBillData?.Amount }}</strong>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div style="margin-top: 10px; font-size: 10pt">
+      User: {{ this.name }} ({{
+        getTransactionType(getRowTrnsMode(duplicateBillData))
+      }})
+      <span style="float: right">Counter: {{ this.CounterId }}</span>
+    </div>
+  </div>
+</div>
+
+<div #thermalDuplicateReceiptTemplate id="fc-thermal-duplicate-receipt" style="display: none;">
+  <div class="receipt-page">
+    <div class="receipt-header" *ngIf="templeName">{{ templeName }}</div>
+    <div class="receipt-sub-header" *ngIf="resolvedTempleAddress">{{ resolvedTempleAddress }}</div>
+    <hr />
+    <div class="receipt-title">Fee Collection (Duplicate)</div>
+    <div class="receipt-row">
+      <span>Date: {{ formatRowBillDate(duplicateBillData?.BillDate) }}</span>
+      <span>No: {{ duplicateBillData?.BillNo }}</span>
+    </div>
+    <hr />
+    <div class="receipt-content" *ngIf="duplicateBillData?.Name">
+      Name: {{ duplicateBillData?.Name }}
+    </div>
+    <div class="receipt-content" *ngIf="getRowAddress(duplicateBillData)">
+      Address: {{ getRowAddress(duplicateBillData) }}
+    </div>
+    <div class="receipt-content">
+      Item: {{ getRowItemName(duplicateBillData) }}
+    </div>
+    <div class="receipt-content">
+      {{ "feecollection.Month" | translate }}: {{ getRowMonth(duplicateBillData) }}
+    </div>
+    <div class="receipt-content">
+      {{ "feecollection.Year" | translate }}: {{ getRowYear(duplicateBillData) }}
+    </div>
+    <div class="receipt-content">
+      {{ "feecollection.Amount" | translate }}: {{ duplicateBillData?.Amount }}
+    </div>
+    <div class="receipt-total">
+      Total Amount: {{ duplicateBillData?.TotalAmt ?? duplicateBillData?.Amount }}
+    </div>
+    <div class="receipt-footer-ut">
+      User: {{ name }} ({{ getTransactionType(getRowTrnsMode(duplicateBillData)) }})
+    </div>
+    <div class="receipt-footer-ut">Counter: {{ CounterId }}</div>
   </div>
 </div>

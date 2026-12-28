@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/features/Billing/cancel-bill-remark/cancel-bill-remark.component.css"],
+  "sourcesContent": ["\r\n  /* search.component.css */\r\n\r\n  .dialog-title {\r\n    display: flex;\r\n    align-items: center;\r\n    gap: 8px;\r\n    font-size: 20px;\r\n    font-weight: bold;\r\n  }\r\n  \r\n  .dialog-icon {\r\n    font-size: 28px;\r\n    color: #f44336; /* Material Red for warning */\r\n  }\r\n  \r\n  .dialog-content {\r\n    margin-top: 16px;\r\n  }\r\n  \r\n  .dialog-input {\r\n    width: 100%;\r\n  }\r\n  \r\n  mat-dialog-actions {\r\n    padding: 16px 3;\r\n    display: flex;\r\n    justify-content: flex-end;\r\n    gap: 8px;\r\n  }\r\n  "],
+  "mappings": ";AAGE,CAAC;AACC,WAAS;AACT,eAAa;AACb,OAAK;AACL,aAAW;AACX,eAAa;AACf;AAEA,CAAC;AACC,aAAW;AACX,SAAO;AACT;AAEA,CAAC;AACC,cAAY;AACd;AAEA,CAAC;AACC,SAAO;AACT;AAEA;AACE,WAAS,KAAK;AACd,WAAS;AACT,mBAAiB;AACjB,OAAK;AACP;",
+  "names": []
+}

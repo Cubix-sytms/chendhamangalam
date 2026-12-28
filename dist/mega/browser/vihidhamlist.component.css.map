@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/features/Report/vihidhamlist/vihidhamlist.component.css"],
+  "sourcesContent": [".body-print {\r\n    margin :20px 0;\r\n  }\r\n  \r\n  .tabble-heading{\r\n    margin-top: 10px;\r\n    font-size: 18px;\r\n    font-weight: bold;\r\n    /* font-family: 'Times New Roman', Times, serif; */\r\n    font-family: Manjari;\r\n    text-transform: uppercase;\r\n    color: rgb(8, 8, 49);\r\n    /* text-decoration: underline; */\r\n  }\r\n  .vazhipad-cancel{\r\n    margin: 0;\r\n    padding: 0;\r\n  }\r\n  table{\r\n    margin-top: 10px;\r\n  }"],
+  "mappings": ";AAAA,CAAC;AACG,UAAQ,KAAK;AACf;AAEA,CAAC;AACC,cAAY;AACZ,aAAW;AACX,eAAa;AAEb,eAAa;AACb,kBAAgB;AAChB,SAAO,IAAI,CAAC,EAAE,CAAC,EAAE;AAEnB;AACA,CAAC;AACC,UAAQ;AACR,WAAS;AACX;AACA;AACE,cAAY;AACd;",
+  "names": []
+}

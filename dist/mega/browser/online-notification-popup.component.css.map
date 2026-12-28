@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/core/layout/headercomponents/online-notification-popup/online-notification-popup.component.css"],
+  "sourcesContent": [".dialog-title {\r\n  background-color: #2c3e50;\r\n  color: white;\r\n  padding: 16px;\r\n  border-radius: 4px 4px 0 0;\r\n}\r\n\r\n.dialog-content {\r\n  padding: 16px;\r\n}\r\n\r\n.custom-table {\r\n  width: 100%;\r\n  border-collapse: collapse;\r\n  margin-top: 10px;\r\n  font-size: 14px;\r\n}\r\n\r\n.custom-table th,\r\n.custom-table td {\r\n  border: 1px solid #ddd;\r\n  padding: 8px;\r\n}\r\n\r\n.custom-table tr:nth-child(even) {\r\n  background-color: #f9f9f9;\r\n}\r\n\r\n.custom-table th {\r\n  background-color: #2c3e50;\r\n  color: white;\r\n  text-align: left;\r\n}\r\n\r\n.status-container {\r\n  display: flex;\r\n  align-items: center;\r\n  gap: 12px;\r\n  margin-top: 24px;\r\n}\r\n\r\n.status-dropdown {\r\n  flex: 1;\r\n}\r\n\r\n.submit-button {\r\n  height: 40px;\r\n  background-color: 2c3e50;\r\n}\r\n"],
+  "mappings": ";AAAA,CAAC;AACC,oBAAkB;AAClB,SAAO;AACP,WAAS;AACT,iBAAe,IAAI,IAAI,EAAE;AAC3B;AAEA,CAAC;AACC,WAAS;AACX;AAEA,CAAC;AACC,SAAO;AACP,mBAAiB;AACjB,cAAY;AACZ,aAAW;AACb;AAEA,CAPC,aAOa;AACd,CARC,aAQa;AACZ,UAAQ,IAAI,MAAM;AAClB,WAAS;AACX;AAEA,CAbC,aAaa,EAAE;AACd,oBAAkB;AACpB;AAEA,CAjBC,aAiBa;AACZ,oBAAkB;AAClB,SAAO;AACP,cAAY;AACd;AAEA,CAAC;AACC,WAAS;AACT,eAAa;AACb,OAAK;AACL,cAAY;AACd;AAEA,CAAC;AACC,QAAM;AACR;AAEA,CAAC;AACC,UAAQ;AACR,oBAAkB;AACpB;",
+  "names": []
+}

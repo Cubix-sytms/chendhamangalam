@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/features/Report/report-advancedbooking/report-advancedbooking.component.css"],
+  "sourcesContent": [".body-print table{\r\n  margin:20px 0;\r\n}\r\ntd, th {\r\n  word-wrap: break-word; \r\n  white-space: normal;   \r\n  overflow-wrap: break-word; \r\n  max-width: 200px;\r\n}\r\ni{\r\n  text-transform: capitalize;\r\n}\r\ninput[type=\"text\"]:focus {\r\n  border: 2px solid rgb(32, 59, 94); \r\n  outline: none;\r\n  background-color: #f0f4ff; \r\n}\r\n.styled-search {\r\n  width: 300px;\r\n  padding: 10px 12px;\r\n  font-size: 16px;\r\n  border: 2px solid #ccc;\r\n  border-radius: 8px;\r\n  transition: border-color 0.3s ease, box-shadow 0.3s ease;\r\n}\r\n\r\n.row-count-text {\r\n  font-size: 11px;\r\n  font-weight: 500;\r\n  color: #64748b;\r\n  white-space: nowrap;\r\n  margin-left: 10px;\r\n}\r\n\r\n@media print {\r\n  .no-print,\r\n  .table-pagination-bar,\r\n  .row-count-text {\r\n    display: none !important;\r\n  }\r\n}\r"],
+  "mappings": ";AAAA,CAAC,WAAW;AACV,UAAO,KAAK;AACd;AACA;AAAI;AACF,aAAW;AACX,eAAa;AACb,iBAAe;AACf,aAAW;AACb;AACA;AACE,kBAAgB;AAClB;AACA,KAAK,CAAC,UAAY;AAChB,UAAQ,IAAI,MAAM,IAAI,EAAE,EAAE,EAAE,EAAE;AAC9B,WAAS;AACT,oBAAkB;AACpB;AACA,CAAC;AACC,SAAO;AACP,WAAS,KAAK;AACd,aAAW;AACX,UAAQ,IAAI,MAAM;AAClB,iBAAe;AACf,cAAY,aAAa,KAAK,IAAI,EAAE,WAAW,KAAK;AACtD;AAEA,CAAC;AACC,aAAW;AACX,eAAa;AACb,SAAO;AACP,eAAa;AACb,eAAa;AACf;AAEA,OAAO;AACL,GAAC;AAAA,EACD,CAAC;AAAA,EACD,CAXD;AAYG,aAAS;AACX;AACF;",
+  "names": []
+}

@@ -390,6 +390,29 @@
   font-weight: 750
 }
 
+.cc-actions {
+  white-space: nowrap
+}
+
+.cc-icon-action {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: #e7f0fc;
+  color: #2067aa;
+  cursor: pointer;
+  vertical-align: middle;
+  margin-right: 4px
+}
+
+.cc-icon-action mat-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  line-height: 18px
+}
+
 .cc-table .cc-summary-row td {
   background: #eff6ff;
   color: #18538e;

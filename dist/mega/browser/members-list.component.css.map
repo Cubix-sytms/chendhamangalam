@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/features/Report/members-list/members-list.component.css"],
+  "sourcesContent": ["*{\r\n    font-family: Manjari;\r\n}\r\n.member {\r\n    text-align: left !important;\r\n    max-width: 200px;\r\n    word-wrap: break-word;\r\n    overflow-wrap: break-word;\r\n    white-space: normal; /* Ensures proper wrapping */\r\n}\r\nh4.member{\r\n    font-weight: bold !important;\r\n}\r\ntable{\r\n    margin: 10px 10px 0 0;\r\n}\r\nth.member{\r\n    max-width: 200px !important;\r\n    word-wrap: break-word;\r\n    overflow-wrap: break-word;\r\n    white-space: normal;  \r\n}"],
+  "mappings": ";AAAA;AACI,eAAa;AACjB;AACA,CAAC;AACG,cAAY;AACZ,aAAW;AACX,aAAW;AACX,iBAAe;AACf,eAAa;AACjB;AACA,EAAE,CAPD;AAQG,eAAa;AACjB;AACA;AACI,UAAQ,KAAK,KAAK,EAAE;AACxB;AACA,EAAE,CAbD;AAcG,aAAW;AACX,aAAW;AACX,iBAAe;AACf,eAAa;AACjB;",
+  "names": []
+}

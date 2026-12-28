@@ -1,5 +1,5 @@
 import { ItemMaster } from '../../../models/item-master.model';
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -18,6 +18,13 @@ import { TranslateService } from '@ngx-translate/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { NumberToWordsPipe } from '../../../shared/pipe/number-to-words.pipe';
 import { NameTransliterationDirective } from '../../../shared/directives/name-transliteration.directive';
+import {
+  buildStandardReceiptDocument,
+  buildThermalReceiptDocument,
+  openPrintDocument,
+  resolvePrinterLayout,
+  resolveTempleAddress,
+} from '../../../shared/utils/receipt-print.utils';
 
 @Component({
   selector: 'app-nadavaravu',
@@ -67,13 +74,23 @@ export class NadavaravuComponent implements OnInit {
   imageUrls = window.location.origin + '/assets/images/temple-logo.jpeg';
   private destroyRef = inject(DestroyRef);
 
+  @ViewChild('receiptTemplate') receiptTemplate?: ElementRef<HTMLElement>;
+  @ViewChild('duplicateReceiptTemplate') duplicateReceiptTemplate?: ElementRef<HTMLElement>;
+  @ViewChild('thermalReceiptTemplate') thermalReceiptTemplate?: ElementRef<HTMLElement>;
+  @ViewChild('thermalDuplicateReceiptTemplate') thermalDuplicateReceiptTemplate?: ElementRef<HTMLElement>;
+
+  get resolvedTempleAddress(): string {
+    return resolveTempleAddress(this.templeAddress);
+  }
+
   constructor(
     private fb: FormBuilder,
     private service: MasterService,
     private notification: ToastrService,
     private router: Router,
     private dialog: MatDialog,
-    private ts: TranslateService
+    private ts: TranslateService,
+    private cdr: ChangeDetectorRef
   ) {
     this.lang = localStorage.getItem('Language');
     this.printerLayOut = localStorage.getItem('Printer');
@@ -187,18 +204,12 @@ export class NadavaravuComponent implements OnInit {
       next: (data: any) => {
         if (data.RespStatus == 'I') {
           const billNo = data.BillNo;
-          // this.nadavaravForm.patchValue({
-          //   BillNo: billNo,
-          // });
-          // console.log(billNo, 'bill no');
           this.theLastBillNo = billNo;
-          console.log(`the last bill no ${this.theLastBillNo}`);
+          this.todayDate = new Date();
           this.notification.success(data.RespMsg);
-
-          setTimeout(() => {
-            this.printNadavaravuData();
-          }, 200);
-
+          this.cdr.detectChanges();
+          this.printNadavaravuData();
+          this.resetForm();
           this.getNadavaravuData();
         }
       },
@@ -390,423 +401,87 @@ export class NadavaravuComponent implements OnInit {
       Type: 'Nadavaravu',
     };
 
-    this.service.duplicateCount(payLoad).subscribe((data: any) => {
-      this.printDuplicateNadavaravu();
+    this.service.duplicateCount(payLoad).subscribe({
+      next: () => {
+        this.cdr.detectChanges();
+        this.printDuplicateNadavaravu();
+      },
+      error: () => {
+        this.cdr.detectChanges();
+        this.printDuplicateNadavaravu();
+      },
     });
   }
 
   printDuplicateNadavaravu() {
-    if (this.printerLayOut == 'laser') {
-      this.printDuplicateNadavaravuData();
-    } else if (this.printerLayOut == 'inkJet') {
-      this.printDuplicateNadavaravuData();
-    } else if (this.printerLayOut == 'thermal') {
+    const layout = resolvePrinterLayout(this.printerLayOut);
+    if (layout === 'thermal') {
       this.printDuplicatethermalNadavaravuData();
-    } else if (this.printerLayOut == 'dotMetrix') {
-      this.printDuplicateNadavaravuData();
-    } else if (this.printerLayOut == 'lasera5') {
+    } else {
       this.printDuplicateNadavaravuData();
     }
   }
 
   printNadavaravuData() {
-    if (this.printerLayOut == 'laser') {
-      this.printNadavaravuRecipt();
-    } else if (this.printerLayOut == 'inkJet') {
-      this.printNadavaravuRecipt();
-      this.resetForm();
-    } else if (this.printerLayOut == 'thermal') {
+    const layout = resolvePrinterLayout(this.printerLayOut);
+    if (layout === 'thermal') {
       this.printthermalNadavaravuRecipt();
-      this.resetForm();
-    } else if (this.printerLayOut == 'dotMetrix') {
+    } else {
       this.printNadavaravuRecipt();
-    } else if (this.printerLayOut == 'lasera5') {
-      this.printNadavaravuRecipt();
-      this.resetForm();
     }
   }
 
   printNadavaravuRecipt() {
-    const printContents = document.getElementById('receipt')?.innerHTML;
+    const printContents = this.receiptTemplate?.nativeElement?.innerHTML;
     if (!printContents) {
       console.error('No content found to print!');
       return;
     }
 
-    const printWindow = window.open('', '_blank', 'height=500, width=800');
-    if (printWindow) {
-      printWindow.document.open();
-      printWindow.document.write(`
-      <html>
-        <head>
-          <title>Print Receipt</title>
-          <style>
-            body {
-              margin: 0;
-              padding: 0;
-              font-family: Arial, sans-serif;
-              font-size: 12px;
-              font-weight:bold;
-            }
-            #receipt, #duplicateRecipt {
-              width: 6in; /* Width in inches */
-              height: 4in; /* Height in inches */
-              position: relative;
-            }
-            div {
-              position: absolute;
-            }
-          </style>
-        </head>
-        <body>
-          ${printContents}
-        </body>
-      </html>
-    `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
-      this.resetForm();
-    } else {
-      console.error('Failed to open print window!');
-    }
+    openPrintDocument(
+      buildStandardReceiptDocument(printContents, {
+        fontSize: '12px',
+        fontWeight: 'bold',
+        absoluteDivs: true,
+      })
+    );
   }
 
   printthermalNadavaravuRecipt() {
-    const printContents = document.getElementById('thermalreceipt')?.innerHTML;
-
+    const printContents = this.thermalReceiptTemplate?.nativeElement?.innerHTML;
     if (!printContents) {
       console.error('No content found to print!');
       return;
     }
 
-    const printWindow = window.open('', '_blank', 'height=500, width=800');
-    if (printWindow) {
-      printWindow.document.open();
-      printWindow.document.write(`
-      <html>
-        <head>
-          <title>Print Receipt</title>
-             <style>
-             body {
-              margin: 10px;
-              padding: 0;
-              
-             font-family:Manjari;
-              
-              text-align: left;
-            }
-
-            .receipt-page {
-              position: relative;
-              width: 80mm;;
-              height: auto;
-              margin: 0 auto;
-              padding: 10px;
-              overflow: hidden;
-              page-break-after: auto;
-              // border: 1px dashed #000;
-              
-            }
-
-            .receipt-header {
-              font-size: 12pt;
-              font-weight: bold;
-              text-align: center;
-              margin-bottom: 2px;
-              font-family:Manjari;
-            }
-
-            .receipt-sub-header {
-              font-size: 6pt;
-              text-align: center;
-              margin-bottom: 5px;
-              font-family:Manjari;
-              // font-weight: bold;
-            }
-
-            hr {
-              border: 0;
-              border-top: 1px dashed black;
-              margin: 8px 0px;
-            }
-              .receipt-contentbill{
-              margin-top:10px;
-              }
-
-            .receipt-content {
-              text-align: left;
-              font-size: 10pt;
-              margin-bottom: 5px;
-              margin-top:10px;
-              margin-top:5px;
-              font-family:Manjari;
-              font-weight: bold;
-            }
-              .receipt-content-vd{
-              text-align: left;
-              font-size: 12pt;
-              margin-bottom: 10px;
-              margin-top:10px;
-              
-              font-family:Manjari;
-              font-weight: bold;
-              }
-              .receipt-contents {
-              text-align: left;
-              font-size: 10pt;
-              
-              margin-top:10px;
-              font-family:Manjari;
-            }
-
-            .receipt-total {
-              margin-top: 10px 0px;
-               margin-bottom: 10px 0px;
-              font-weight: bold;
-              font-size: 12pt;
-              border-top: 1px solid #000;
-              border-bottom: 1px dashed #000;
-              padding-bottom: 10px;
-              padding-top: 10px;
-              text-align: left;
-            }
-           .receipt-rq{
-            margin-top: 10px;
-              font-weight: bold;
-              font-size: 11pt;
-              
-              // padding-top: 5px;
-              text-align: left;
-            }
-              .receipt-footer-ut{
-              font-size: 9pt;
-              margin-top: 2px;
-              font-style: italic;
-              text-align: left;
-              }
-            .receipt-footer {
-              font-size: 9pt;
-              margin-top: 3px;
-              font-style: italic;
-              text-align: left;
-            }
-            .nd{
-            font-size: 18pt;
-            font-weight:bold;
-
-            }
-            .address{
-            margin-top:0;
-            margin-bottom:0;
-            padding-top:0;
-            padding-bottom:0;
-            }
-          </style>
-        </head>
-        <body>
-          ${printContents}
-        </body>
-      </html>
-    `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
-    } else {
-      console.error('Failed to open print window!');
-    }
+    openPrintDocument(buildThermalReceiptDocument(printContents));
   }
 
   printDuplicateNadavaravuData() {
-    const printContents = document.getElementById('duplicateRecipt')?.innerHTML;
+    const printContents = this.duplicateReceiptTemplate?.nativeElement?.innerHTML;
     if (!printContents) {
       console.error('No content found to print!');
       return;
     }
-    const printWindow = window.open('', '_blank', 'height=500, width=800');
-    if (printWindow) {
-      printWindow.document.open();
-      printWindow.document.write(`
-      <html>
-        <head>
-          <title>Print Receipt</title>
-          <style>
-            body {
-              margin: 0;
-              padding: 0;
-              font-family: Arial, sans-serif;
-              font-size: 12px;
-              font-weight:bold;
-            }
-            #receipt, #duplicateRecipt {
-              width: 6in; /* Width in inches */
-              height: 4in; /* Height in inches */
-              position: relative;
-               margin: 0 auto;
-            padding: 0;
-            }
-            div {
-              position: absolute;
-            }
-          </style>
-        </head>
-        <body>
-          ${printContents}
-        </body>
-      </html>
-    `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
-    } else {
-      console.error('Failed to open print window!');
-    }
+
+    openPrintDocument(
+      buildStandardReceiptDocument(printContents, {
+        fontSize: '12px',
+        fontWeight: 'bold',
+        absoluteDivs: true,
+        centerSheet: true,
+      })
+    );
   }
 
   printDuplicatethermalNadavaravuData() {
-    const printContents = document.getElementById(
-      'thermalduplicatereceipt'
-    )?.innerHTML;
+    const printContents = this.thermalDuplicateReceiptTemplate?.nativeElement?.innerHTML;
     if (!printContents) {
       console.error('No content found to print!');
       return;
     }
 
-    const printWindow = window.open('', '_blank', 'height=500, width=800');
-    if (printWindow) {
-      printWindow.document.open();
-      printWindow.document.write(`
-      <html>
-        <head>
-          <title>Print Receipt</title>
-           <style>
-             body {
-              margin: 10px;
-              padding: 0;
-              
-             font-family:arial;
-              
-              text-align: left;
-            }
-
-            .receipt-page {
-              position: relative;
-              width: 80mm;;
-              height: auto;
-              margin: 0 auto;
-              padding: 10px;
-              overflow: hidden;
-              font-family:arial;
-              page-break-after: auto;
-              // border: 1px dashed #000;
-              
-            }
-
-            .receipt-header {
-              font-size: 12pt;
-              font-weight: bold;
-              text-align: center;
-              margin-bottom: 2px;
-              font-family:arial;
-            }
-
-            .receipt-sub-header {
-              font-size: 6pt;
-              text-align: center;
-              margin-bottom: 5px;
-              font-family:arial;
-              // font-weight: bold;
-            }
-
-            hr {
-              border: 0;
-              border-top: 1px dashed black;
-              margin: 8px 0px;
-            }
-              .receipt-contentbill{
-              margin-top:10px;
-              font-family:arial;
-              }
-
-            .receipt-content {
-              text-align: left;
-              font-size: 10pt;
-              margin-bottom: 5px;
-              margin-top:10px;
-              margin-top:5px;
-              font-family:arial;
-              font-weight: bold;
-            }
-              .receipt-content-vd{
-              text-align: left;
-              font-size: 12pt;
-              margin-bottom: 10px;
-              margin-top:10px;
-              
-              font-family:arial;
-              font-weight: bold;
-              }
-              .receipt-contents {
-              text-align: left;
-              font-size: 10pt;
-              
-              margin-top:10px;
-              font-family:arial;
-            }
-
-            .receipt-total {
-              margin-top: 10px 0px;
-               margin-bottom: 10px 0px;
-              font-weight: bold;
-              font-size: 12pt;
-              border-top: 1px solid #000;
-              border-bottom: 1px dashed #000;
-              padding-bottom: 10px;
-              padding-top: 10px;
-              text-align: left;
-            }
-           .receipt-rq{
-            margin-top: 10px;
-              font-weight: bold;
-              font-size: 11pt;
-              
-              // padding-top: 5px;
-              text-align: left;
-            }
-              .receipt-footer-ut{
-              font-size: 9pt;
-              margin-top: 2px;
-              font-style: italic;
-              text-align: left;
-              }
-            .receipt-footer {
-              font-size: 9pt;
-              margin-top: 3px;
-              font-style: italic;
-              text-align: left;
-            }
-            .nd{
-            font-size: 18pt;
-            font-weight:bold;
-
-            }
-          </style>
-        </head>
-        <body>
-          ${printContents}
-        </body>
-      </html>
-    `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
-    } else {
-      console.error('Failed to open print window!');
-    }
+    openPrintDocument(buildThermalReceiptDocument(printContents));
   }
   getTransactionType(transmode: string): string {
     switch (transmode) {
@@ -831,43 +506,20 @@ export class NadavaravuComponent implements OnInit {
   }
 
   getStarNameById(starId: number): string {
-    if (this.lang == 'en') {
-      if (starId) {
-        const star = this.nakshatham.find((s) => s.id == starId);
-        return star ? star.SM_NameEng : '';
-      } else {
-        return '';
-      }
-    } else if (this.lang == 'ml') {
-      if (starId) {
-        const star = this.nakshatham.find((s) => s.id == starId);
-
-        return star ? star.SM_Name : '';
-      } else {
-        return '';
-      }
-    } else return '';
+    if (!starId || !this.nakshatham) return '';
+    const star = this.nakshatham.find((s) => s.id == starId);
+    if (!star) return '';
+    return this.lang === 'ml'
+      ? star.SM_Name || star.SM_NameEng || ''
+      : star.SM_NameEng || star.SM_Name || '';
   }
 
   getItemById(itemid: any): string {
-    if (this.lang == 'en') {
-      if (itemid) {
-        const star = this.itemMaster.find((s) => s.NM_Id == itemid);
-
-        return star ? star.NM_Name : '';
-      } else {
-        return '';
-      }
-    } else if (this.lang == 'ml') {
-      if (itemid) {
-        const star = this.itemMaster.find((s) => s.NM_Id == itemid);
-
-        return star ? star.NM_RName : '';
-      } else {
-        return '';
-      }
-    } else {
-      return '';
-    }
+    if (!itemid || !this.itemMaster) return '';
+    const item = this.itemMaster.find((s) => s.NM_Id == itemid);
+    if (!item) return '';
+    return this.lang === 'ml'
+      ? item.NM_RName || item.NM_Name || ''
+      : item.NM_Name || item.NM_RName || '';
   }
 }

@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/features/Report/report-prathistawise/report-prathistawise.component.css"],
+  "sourcesContent": [".body-print table{\r\n    margin:10px 0;\r\n  }"],
+  "mappings": ";AAAA,CAAC,WAAW;AACR,UAAO,KAAK;AACd;",
+  "names": []
+}

@@ -1,6 +1,13 @@
 import { NameTransliterationDirective } from '../../../shared/directives/name-transliteration.directive';
+import {
+  buildStandardReceiptDocument,
+  buildThermalReceiptDocument,
+  openPrintDocument,
+  resolvePrinterLayout,
+  resolveTempleAddress,
+} from '../../../shared/utils/receipt-print.utils';
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
 import {
   FormArray,
   FormBuilder,
@@ -15,6 +22,8 @@ import { MatSelectModule } from '@angular/material/select';
 import { FormControl } from '@angular/forms';
 import { MasterService } from '../../../services/master/master.service';
 import { NotificationService } from '../../../services/notification/notification.service';
+import { ReportService } from '../../Report/service/report.service';
+import { catchError, map, of, switchMap } from 'rxjs';
 
 @Component({
   selector: 'app-devotee-fee-collection',
@@ -46,7 +55,8 @@ export class DevoteeFeeCollectionComponent implements OnInit {
   generatedCurrentBillnumber: string;
   isSubmitting = false;
   DevoteemobileNumber: string;
-  devoteeFeeeCollectiondetails: any[];
+  devoteeFeeeCollectiondetails: any[] = [];
+  allFeeCollectionDetails: any[] = [];
   yearList: number[] = [];
   role: string | null;
 
@@ -75,13 +85,25 @@ export class DevoteeFeeCollectionComponent implements OnInit {
   CounterId: string | null = '';
   logo: string | null = '';
 noDataFound: boolean = false;
+  duplicateBillData: any;
   private destroyRef = inject(DestroyRef);
+
+  @ViewChild('receiptTemplate') receiptTemplate?: ElementRef<HTMLElement>;
+  @ViewChild('duplicateReceiptTemplate') duplicateReceiptTemplate?: ElementRef<HTMLElement>;
+  @ViewChild('thermalReceiptTemplate') thermalReceiptTemplate?: ElementRef<HTMLElement>;
+  @ViewChild('thermalDuplicateReceiptTemplate') thermalDuplicateReceiptTemplate?: ElementRef<HTMLElement>;
+
+  get resolvedTempleAddress(): string {
+    return resolveTempleAddress(this.templeAddress);
+  }
 
   constructor(
     private ts: TranslateService,
     private masterService: MasterService,
+    private reportService: ReportService,
     private fb: FormBuilder,
-    private notification: NotificationService
+    private notification: NotificationService,
+    private cdr: ChangeDetectorRef
   ) {
     this.lang = localStorage.getItem('Language');
     this.printerLayOut = localStorage.getItem('Printer');
@@ -246,7 +268,8 @@ noDataFound: boolean = false;
   }
     ngOnInit(): void {
     this.getDevteeMasteItem();
-    this.getBillNumberforFeecollection()
+    this.getBillNumberforFeecollection();
+    this.loadAllFeeCollections();
     this.feeCollctionForm.get('ItemType')?.valueChanges.subscribe((value) => {
       this.onItemTypeChange(value);
     });
@@ -410,12 +433,15 @@ noDataFound: boolean = false;
 
           const finalizeSuccess = () => {
             this.isSubmitting = false;
+            this.cdr.detectChanges();
             this.printFeeCollection();
             this.notification.showSuccess(
               data?.RespMsg || 'Fee collection saved successfully'
             );
             if (this.DevoteemobileNumber?.trim()) {
               this.searchByDevoteeByMobileNumber();
+            } else {
+              this.loadAllFeeCollections();
             }
             this.Reset();
           };
@@ -550,199 +576,115 @@ noDataFound: boolean = false;
   }
 
   printFeeCollection() {
-    if (this.printerLayOut == 'laser') {
-      // this.printReciept();
-    } else if (this.printerLayOut == 'inkJet') {
-      // this.printReciept();
-    } else if (this.printerLayOut == 'thermal') {
-      // this.prepareReceiptData();
+    const layout = resolvePrinterLayout(this.printerLayOut);
+    if (layout === 'thermal') {
       this.printThermlRecipt();
-    } else if (this.printerLayOut == 'dotMetrix') {
+    } else {
       this.printRecieptDotmetrix();
-    } else if (this.printerLayOut == 'lasera5') {
-      // this.printReciept()
     }
   }
 
   printRecieptDotmetrix() {
-    const printContents = document.getElementById('receipt')?.innerHTML;
+    const printContents = this.receiptTemplate?.nativeElement?.innerHTML;
     if (!printContents) {
       console.error('No content found to print!');
       return;
     }
-    const printWindow = window.open('', '_blank', 'height=500, width=800');
-    if (printWindow) {
-      printWindow.document.open();
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>Print Receipt</title>
-            <style>
-              body {
-                margin: 0;
-                padding: 0;
-                font-family: Arial, sans-serif;
-                font-size: 12px;
-              }
-              #receipt, #duplicateRecipt {
-                width: 6in; /* Width in inches */
-                height: 4in; /* Height in inches */
-                position: relative;
-              }
-              div {
-                position: absolute;
-              }
-            </style>
-          </head>
-          <body>
-            ${printContents}
-          </body>
-        </html>
-      `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
+
+    openPrintDocument(
+      buildStandardReceiptDocument(printContents, {
+        fontSize: '12px',
+        fontWeight: 'normal',
+        absoluteDivs: false,
+      })
+    );
+  }
+
+  printThermlRecipt() {
+    const printContents = this.thermalReceiptTemplate?.nativeElement?.innerHTML;
+    if (!printContents) {
+      console.error('No content found to print!');
+      return;
+    }
+
+    openPrintDocument(buildThermalReceiptDocument(printContents));
+  }
+
+  duplicateBill(item: any) {
+    this.duplicateBillData = item;
+    const payLoad = {
+      BillNo: item?.BillNo,
+      Userid: this.loginId,
+      CounterId: this.CounterId,
+      Type: 'FeeCollection',
+    };
+
+    this.masterService.duplicateCount(payLoad).subscribe({
+      next: () => {
+        this.cdr.detectChanges();
+        this.printDuplicateFeeCollection();
+      },
+      error: () => {
+        this.cdr.detectChanges();
+        this.printDuplicateFeeCollection();
+      },
+    });
+  }
+
+  printDuplicateFeeCollection() {
+    const layout = resolvePrinterLayout(this.printerLayOut);
+    if (layout === 'thermal') {
+      this.printDuplicateThermalFeeCollection();
     } else {
-      console.error('Failed to open print window!');
+      this.printDuplicateStandardFeeCollection();
     }
   }
 
-
-  printThermlRecipt() {
-    const printContents = document.getElementById('thermalreceipt')?.innerHTML;
+  private printDuplicateStandardFeeCollection() {
+    const printContents = this.duplicateReceiptTemplate?.nativeElement?.innerHTML;
     if (!printContents) {
       console.error('No content found to print!');
       return;
     }
-    const printWindow = window.open('', '_blank', 'height=500, width=800');
-    if (printWindow) {
-      printWindow.document.open();
-      printWindow.document.write(`
-      <html>
-        <head>
-          <title>Print Receipt</title>
-          <style>
-             body {
-              margin: 10px;
-              padding: 0;
-              font-family:Manjari;
-              text-align: left;
-            }
 
-            .receipt-page {
-              position: relative;
-              width: 80mm;;
-              height: auto;
-              margin: 0 auto;
-              padding: 10px;
-              overflow: hidden;
-              page-break-after: auto;
-              // border: 1px dashed #000;
+    openPrintDocument(
+      buildStandardReceiptDocument(printContents, {
+        fontSize: '12px',
+        fontWeight: 'normal',
+        absoluteDivs: false,
+      })
+    );
+  }
 
-            }
-
-            .receipt-header {
-              font-size: 12pt;
-              font-weight: bold;
-              text-align: center;
-              margin-bottom: 2px;
-              font-family:Manjari;
-            }
-
-            .receipt-sub-header {
-              font-size: 6pt;
-              text-align: center;
-              margin-bottom: 5px;
-              font-family:Manjari;
-              // font-weight: bold;
-            }
-
-            hr {
-              border: 0;
-              border-top: 1px dashed black;
-              margin: 8px 0px;
-            }
-              .receipt-contentbill{
-              margin-top:10px;
-              }
-
-            .receipt-content {
-              text-align: left;
-              font-size: 10pt;
-              margin-bottom: 5px;
-              margin-top:10px;
-              margin-top:5px;
-              font-family:Manjari;
-              font-weight: bold;
-            }
-              .receipt-content-vd{
-              text-align: left;
-              font-size: 12pt;
-              margin-bottom: 10px;
-              margin-top:10px;
-
-              font-family:Manjari;
-              font-weight: bold;
-              }
-              .receipt-contents {
-              text-align: left;
-              font-size: 10pt;
-
-              margin-top:10px;
-              font-family:Manjari;
-            }
-
-            .receipt-total {
-              margin-top: 10px 0px;
-               margin-bottom: 10px 0px;
-              font-weight: bold;
-              font-size: 12pt;
-              border-top: 1px solid #000;
-              border-bottom: 1px dashed #000;
-              padding-bottom: 10px;
-              padding-top: 10px;
-              text-align: left;
-            }
-           .receipt-rq{
-            margin-top: 10px;
-              font-weight: bold;
-              font-size: 11pt;
-
-              // padding-top: 5px;
-              text-align: left;
-            }
-              .receipt-footer-ut{
-              font-size: 9pt;
-              margin-top: 2px;
-              font-style: italic;
-              text-align: left;
-              }
-            .receipt-footer {
-              font-size: 9pt;
-              margin-top: 3px;
-              font-style: italic;
-              text-align: left;
-            }
-            .nd{
-            font-size: 18pt;
-            font-weight:bold;
-
-            }
-          </style>
-        </head>
-        <body>
-          ${printContents}
-        </body>
-      </html>
-    `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
-    } else {
-      console.error('Failed to open print window!');
+  private printDuplicateThermalFeeCollection() {
+    const printContents = this.thermalDuplicateReceiptTemplate?.nativeElement?.innerHTML;
+    if (!printContents) {
+      console.error('No content found to print!');
+      return;
     }
+
+    openPrintDocument(buildThermalReceiptDocument(printContents));
+  }
+
+  formatRowBillDate(value: any): string {
+    return this.formatDateToDDMMYYYY(value) || String(value ?? '');
+  }
+
+  getRowAddress(item: any): string {
+    const direct = String(item?.Address ?? '').trim();
+    if (direct) return direct;
+    return [item?.Address1, item?.Address2].filter(Boolean).join(', ');
+  }
+
+  getRowItemName(item: any): string {
+    if (!item) return '';
+    return this.lang === 'ml'
+      ? item.NM_RName || item.NM_Name || ''
+      : item.NM_Name || item.NM_RName || '';
+  }
+
+  getRowTrnsMode(item: any): string {
+    return String(item?.TrnMode ?? item?.TrnsMode ?? item?.Trnsmode ?? 'CS').trim();
   }
 
   getBillNumber() {
@@ -760,11 +702,78 @@ noDataFound: boolean = false;
     });
   }
 
+loadAllFeeCollections() {
+  const fromDate = '2000-01-01';
+  const toDate = `${new Date().getFullYear() + 1}-12-31`;
+
+  this.masterService
+    .getMaster({ Type: 'DevoteeFeeCollect', Code: '' })
+    .pipe(
+      map((res) => (Array.isArray(res) ? res : [])),
+      catchError(() => of([])),
+      switchMap((rows) => {
+        if (rows.length > 0) {
+          return of(rows);
+        }
+        return this.reportService
+          .getReport({ Type: 'FeeCollectRpt', FromDate: fromDate, ToDate: toDate })
+          .pipe(
+            map((rpt) => (Array.isArray(rpt) ? rpt : [])),
+            catchError(() => of([]))
+          );
+      })
+    )
+    .subscribe((rows) => {
+      this.allFeeCollectionDetails = rows;
+      const searchValue = this.DevoteemobileNumber?.trim();
+      if (!searchValue) {
+        this.devoteeFeeeCollectiondetails = [...this.allFeeCollectionDetails];
+        this.noDataFound = this.devoteeFeeeCollectiondetails.length === 0;
+      } else {
+        this.applyLocalFeeSearch(searchValue);
+      }
+    });
+}
+
+onSearchInputChange(value: string) {
+  const searchValue = (value || '').trim();
+  if (!searchValue) {
+    if (this.allFeeCollectionDetails.length > 0) {
+      this.devoteeFeeeCollectiondetails = [...this.allFeeCollectionDetails];
+      this.noDataFound = false;
+    } else {
+      this.loadAllFeeCollections();
+    }
+    return;
+  }
+  if (this.allFeeCollectionDetails.length > 0) {
+    this.applyLocalFeeSearch(searchValue);
+  }
+}
+
+private applyLocalFeeSearch(searchValue: string) {
+  const lower = searchValue.toLowerCase();
+  this.devoteeFeeeCollectiondetails = this.allFeeCollectionDetails.filter((item) => {
+    const mobile = String(
+      item?.MobileNo ?? item?.mobile ?? item?.Mobile ?? ''
+    ).toLowerCase();
+    const billNo = String(item?.BillNo ?? '').toLowerCase();
+    const name = String(item?.Name ?? '').toLowerCase();
+    const itemName = String(item?.NM_Name ?? '').toLowerCase();
+    return (
+      mobile.includes(lower) ||
+      billNo.includes(lower) ||
+      name.includes(lower) ||
+      itemName.includes(lower)
+    );
+  });
+  this.noDataFound = this.devoteeFeeeCollectiondetails.length === 0;
+}
+
 searchByDevoteeByMobileNumber() {
   const searchValue = this.DevoteemobileNumber?.trim();
   if (!searchValue) {
-    this.devoteeFeeeCollectiondetails = [];
-    this.noDataFound = true;
+    this.loadAllFeeCollections();
     return;
   }
 
@@ -775,17 +784,23 @@ searchByDevoteeByMobileNumber() {
 
   this.masterService.getMaster(payLoad).subscribe({
     next: (data) => {
-      if (data && data.length > 0) {
+      if (Array.isArray(data) && data.length > 0) {
         this.devoteeFeeeCollectiondetails = data;
         this.noDataFound = false;
+      } else if (this.allFeeCollectionDetails.length > 0) {
+        this.applyLocalFeeSearch(searchValue);
       } else {
         this.devoteeFeeeCollectiondetails = [];
         this.noDataFound = true;
       }
     },
     error: () => {
-      this.devoteeFeeeCollectiondetails = [];
-      this.noDataFound = true;
+      if (this.allFeeCollectionDetails.length > 0) {
+        this.applyLocalFeeSearch(searchValue);
+      } else {
+        this.devoteeFeeeCollectiondetails = [];
+        this.noDataFound = true;
+      }
     },
   });
 }
@@ -851,8 +866,8 @@ searchByDevoteeByMobileNumber() {
 
   resetSearch() {
   this.DevoteemobileNumber = '';
-  this.devoteeFeeeCollectiondetails = [];
   this.noDataFound = false;
+  this.loadAllFeeCollections();
 }
 
  calculateTotalAmount() {

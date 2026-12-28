@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/shared/component/spinner/spinner.component.css"],
+  "sourcesContent": ["/* HTML: <div class=\"loader\"></div> */\r\n.loader {\r\n    height: 4px;\r\n    width: 100%;\r\n    --c:no-repeat linear-gradient(#6100ee 0 0);\r\n    background: var(--c),var(--c),#d7b8fc;\r\n    background-size: 60% 100%;\r\n    animation: l16 3s infinite;\r\n  }\r\n  @keyframes l16 {\r\n    0%   {background-position:-150% 0,-150% 0}\r\n    66%  {background-position: 250% 0,-150% 0}\r\n    100% {background-position: 250% 0, 250% 0}\r\n  }"],
+  "mappings": ";AACA,CAAC;AACG,UAAQ;AACR,SAAO;AACP,MAAI,UAAU,gBAAgB,QAAQ,EAAE;AACxC;AAAA,IAAY,IAAI,IAAI;AAAA,IAAC,IAAI,IAAI;AAAA,IAAC;AAC9B,mBAAiB,IAAI;AACrB,aAAW,IAAI,GAAG;AACpB;AACA,WAFa;AAGX;AAAM,yBAAoB,MAAM,CAAC,EAAC,MAAM;AAAC;AACzC;AAAM,yBAAqB,KAAK,CAAC,EAAC,MAAM;AAAC;AACzC;AAAM,yBAAqB,KAAK,CAAC,EAAE,KAAK;AAAC;AAC3C;",
+  "names": []
+}

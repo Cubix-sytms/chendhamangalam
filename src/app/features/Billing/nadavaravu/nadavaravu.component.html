@@ -32,8 +32,8 @@
                   [appNameTransliteration]="nameEntryLanguage" autocomplete="off"
                   [ngClass]="{'is-invalid': nadavaravForm.get('Name')?.invalid && nadavaravForm.get('Name')?.touched}" />
                 <select class="name-language-select" [value]="nameEntryLanguage"
-                  (change)="nameEntryLanguage = $any($event.target).value"
-                  aria-label="Name input language" title="Name input language">
+                  (change)="nameEntryLanguage = $any($event.target).value" aria-label="Name input language"
+                  title="Name input language">
                   <option value="ml">ML</option>
                   <option value="hi">HI</option>
                   <option value="en">EN</option>
@@ -57,11 +57,11 @@
               <textarea id="nv-address" rows="2" formControlName="Address"
                 [placeholder]="'PLACEHOLDER.ADDRESS' | translate"></textarea>
             </div>
-            <div class="nv-field nv-span-2">
+            <!-- <div class="nv-field nv-span-2">
               <label for="nv-description">{{ 'PLACEHOLDER.Description' | translate }}</label>
               <input id="nv-description" type="text" formControlName="Description"
                 [placeholder]="'PLACEHOLDER.Description' | translate" />
-            </div>
+            </div> -->
           </div>
 
           <div class="nv-section-label nv-divider-label">ITEM &amp; RECEIPT DETAILS</div>
@@ -100,11 +100,11 @@
                 <option value="NOS">No.s</option>
               </select>
             </div>
-            <div class="nv-field">
+            <!-- <div class="nv-field">
               <label for="nv-item-value">{{ 'Item Value' | translate }}</label>
               <input id="nv-item-value" type="text" formControlName="ItemValue"
                 [placeholder]="'Item Value' | translate" />
-            </div>
+            </div> -->
             <div class="nv-field">
               <label for="nv-receipt-amount">{{ 'Receipt Amount' | translate }}</label>
               <input id="nv-receipt-amount" type="text" formControlName="ReceiptAmount" readonly
@@ -121,11 +121,11 @@
                 <option value="ON">{{ 'Bank' | translate }}</option>
               </select>
             </div>
-            <div class="nv-field nv-span-2">
+            <!-- <div class="nv-field nv-span-2">
               <label for="nv-remarks">{{ 'PLACEHOLDER.Remark' | translate }}</label>
               <input id="nv-remarks" type="text" formControlName="Remarks"
                 [placeholder]="'PLACEHOLDER.Remark' | translate" />
-            </div>
+            </div> -->
           </div>
         </div>
       </div>
@@ -204,7 +204,7 @@
 </main>
 
 <!-- Receipt templates below deliberately remain unchanged for existing printing logic. -->
-<div id="receipt" style="
+<div #receiptTemplate id="nv-receipt" style="
     width: 6in;
     height: 4in;
     display: none;
@@ -286,7 +286,7 @@
   </div>
 </div>
 
-<div id="duplicateRecipt" style="
+<div #duplicateReceiptTemplate id="nv-duplicate-receipt" style="
     width: 6in;
     height: 4in;
     display: none;
@@ -298,7 +298,7 @@
     {{ dupliacteBillData?.BillNo }}
   </div>
   <div style="position: absolute; left:11cm; top: 3.1cm;">
-    {{ dupliacteBillData?.Billdate | date : "dd-MM-YYYY" }}
+    {{ dupliacteBillData?.Billdate | date : "dd-MM-yyyy" }}
   </div>
   <div style="
       position: absolute;
@@ -363,5 +363,71 @@
     {{ getTransactionType(dupliacteBillData?.TrnMode) }}),(CNTR:{{
     this.CounterId
     }})
+  </div>
+</div>
+
+<div #thermalReceiptTemplate id="nv-thermal-receipt" style="display: none;">
+  <div class="receipt-page">
+    <div class="receipt-header" *ngIf="templeName">{{ templeName }}</div>
+    <div class="receipt-sub-header" *ngIf="resolvedTempleAddress">{{ resolvedTempleAddress }}</div>
+    <hr />
+    <div class="receipt-title">Nadavaravu Receipt</div>
+    <div class="receipt-row">
+      <span>Date: {{ todayDate | date : "dd-MM-yyyy" }}</span>
+      <span>No: {{ theLastBillNo }}</span>
+    </div>
+    <hr />
+    <div class="receipt-content">Item: {{ itemName }}</div>
+    <div class="receipt-content">Name: {{ nadavaravForm.get("Name")?.value }}</div>
+    <div class="receipt-content" *ngIf="nadavaravForm.get('Star')?.value">
+      Star: {{ getStarNameById(nadavaravForm.get("Star")?.value) }}
+    </div>
+    <div class="receipt-content" *ngIf="nadavaravForm.get('Address')?.value">
+      Address: {{ nadavaravForm.get("Address")?.value }}
+    </div>
+    <div class="receipt-content" *ngIf="nadavaravForm.get('weight')?.value">
+      {{ "Weight" | translate }}: {{ nadavaravForm.get("weight")?.value }} {{ nadavaravForm.get("unit")?.value }}
+    </div>
+    <div class="receipt-content">{{ "Qty" | translate }}: {{ nadavaravForm.get("Qty")?.value }}</div>
+    <div class="receipt-total">
+      Total Amount: {{ nadavaravForm.get("ReceiptAmount")?.value }}
+    </div>
+    <div class="receipt-footer-ut">
+      User: {{ name }} ({{ getTransactionType(nadavaravForm.get("TrnsMode")?.value) }})
+    </div>
+    <div class="receipt-footer-ut">Counter: {{ CounterId }}</div>
+  </div>
+</div>
+
+<div #thermalDuplicateReceiptTemplate id="nv-thermal-duplicate-receipt" style="display: none;">
+  <div class="receipt-page">
+    <div class="receipt-header" *ngIf="templeName">{{ templeName }}</div>
+    <div class="receipt-sub-header" *ngIf="resolvedTempleAddress">{{ resolvedTempleAddress }}</div>
+    <hr />
+    <div class="receipt-title">Nadavaravu Receipt (Duplicate)</div>
+    <div class="receipt-row">
+      <span>Date: {{ dupliacteBillData?.Billdate | date : "dd-MM-yyyy" }}</span>
+      <span>No: {{ dupliacteBillData?.BillNo }}</span>
+    </div>
+    <hr />
+    <div class="receipt-content">Item: {{ getItemById(dupliacteBillData?.NM_Id) }}</div>
+    <div class="receipt-content">Name: {{ dupliacteBillData?.Name }}</div>
+    <div class="receipt-content" *ngIf="dupliacteBillData?.Star">
+      Star: {{ getStarNameById(dupliacteBillData?.Star) }}
+    </div>
+    <div class="receipt-content" *ngIf="dupliacteBillData?.Address">
+      Address: {{ dupliacteBillData?.Address }}
+    </div>
+    <div class="receipt-content" *ngIf="dupliacteBillData?.weight">
+      {{ "Weight" | translate }}: {{ dupliacteBillData?.weight }} {{ dupliacteBillData?.unit }}
+    </div>
+    <div class="receipt-content">{{ "Qty" | translate }}: {{ dupliacteBillData?.Qty }}</div>
+    <div class="receipt-total">
+      Total Amount: {{ dupliacteBillData?.Receipt_Amt }}
+    </div>
+    <div class="receipt-footer-ut">
+      User: {{ name }} ({{ getTransactionType(dupliacteBillData?.TrnMode) }})
+    </div>
+    <div class="receipt-footer-ut">Counter: {{ CounterId }}</div>
   </div>
 </div>

@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/features/Report/report-vazhipad-transaction/report-vazhipad-transaction.component.css"],
+  "sourcesContent": [".body-print table{\r\n    margin:10px 0;\r\n  }\r\n  .name{\r\n    white-space: normal;      /* Allow text to wrap */\r\n  word-wrap: break-word;    /* Break long words if needed */\r\n  word-break: break-word;   /* Force-break long words */\r\n  max-width: 300px; \r\n   \r\n  }"],
+  "mappings": ";AAAA,CAAC,WAAW;AACR,UAAO,KAAK;AACd;AACA,CAAC;AACC,eAAa;AACf,aAAW;AACX,cAAY;AACZ,aAAW;AAEX;",
+  "names": []
+}

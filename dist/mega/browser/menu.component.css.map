@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/core/layout/menu/menu.component.css"],
+  "sourcesContent": [".menu{\r\n    background:white;\r\n    border-radius:5px;\r\n    padding: 2px 5px !important;\r\n    border:transparent !important;\r\n    cursor:pointer;\r\n}"],
+  "mappings": ";AAAA,CAAC;AACG,cAAW;AACX,iBAAc;AACd,WAAS,IAAI;AACb,UAAO;AACP,UAAO;AACX;",
+  "names": []
+}

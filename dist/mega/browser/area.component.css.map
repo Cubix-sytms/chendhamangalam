@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": ["src/app/features/Billing/area/area.component.css"],
+  "sourcesContent": [":host {\r\n    display: flex;\r\n    flex-direction: column;\r\n    flex: 1 1 0;\r\n    width: 100%;\r\n    min-width: 0;\r\n    min-height: 0;\r\n    overflow: hidden;\r\n}\r\n\r\n.area-outer,\r\n.area-inner,\r\n.content,\r\n.area-card {\r\n    display: flex;\r\n    flex-direction: column;\r\n    flex: 1 1 0;\r\n    width: 100%;\r\n    min-width: 0;\r\n    min-height: 0;\r\n    overflow: hidden;\r\n}\r\n\r\n.area-card {\r\n    border: 1px solid rgba(0, 0, 0, 0.125);\r\n    border-radius: 0.25rem;\r\n    background: #fff;\r\n}\r\n\r\n.nowrap {\r\n    margin:0px;\r\n}\r\n\r\n.container{\r\n    display:block;\r\n   \r\n    height:100%;\r\n    width:100%;\r\n}\r\n\r\n.main {\r\n    display:block;\r\n    width:100%;\r\n    height:100%;\r\n    background-image:url('/assets/images/login-bg.jpg');background-position: center;background-size: cover;\r\n}\r\n\r\n.card-body {\r\n    height:500px;\r\n   \r\n}\r\n\r\n"],
+  "mappings": ";AAAA;AACI,WAAS;AACT,kBAAgB;AAChB,QAAM,EAAE,EAAE;AACV,SAAO;AACP,aAAW;AACX,cAAY;AACZ,YAAU;AACd;AAEA,CAAC;AACD,CAAC;AACD,CAAC;AACD,CAAC;AACG,WAAS;AACT,kBAAgB;AAChB,QAAM,EAAE,EAAE;AACV,SAAO;AACP,aAAW;AACX,cAAY;AACZ,YAAU;AACd;AAEA,CAVC;AAWG,UAAQ,IAAI,MAAM,KAAK,CAAC,EAAE,CAAC,EAAE,CAAC,EAAE;AAChC,iBAAe;AACf,cAAY;AAChB;AAEA,CAAC;AACG,UAAO;AACX;AAEA,CAAC;AACG,WAAQ;AAER,UAAO;AACP,SAAM;AACV;AAEA,CAAC;AACG,WAAQ;AACR,SAAM;AACN,UAAO;AACP,oBAAiB;AAAmC,uBAAqB;AAAO,mBAAiB;AACrG;AAEA,CAAC;AACG,UAAO;AAEX;",
+  "names": []
+}

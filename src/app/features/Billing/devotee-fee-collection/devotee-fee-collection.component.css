@@ -49,6 +49,9 @@
 .fc-table td strong { color:#284260; font-weight:750; }
 .fc-index { display:inline-grid; place-items:center; width:23px; height:25px; border-radius:5px; background:#e8f1ff; color:#155a9f; font-weight:750; }
 .fc-numeric { text-align:right!important; }
+.fc-actions { white-space:nowrap; }
+.fc-icon-action { width:30px; height:30px; border:0; border-radius:7px; background:#e7f0fc; color:#2067aa; cursor:pointer; vertical-align:middle; margin-right:4px; }
+.fc-icon-action mat-icon { font-size:18px; width:18px; height:18px; line-height:18px; }
 .fc-empty { text-align:center; padding:35px 10px!important; color:#8196af!important; }
 .fc-form-actions { flex:0 0 auto; display:flex; align-items:center; justify-content:flex-end; gap:10px; padding:12px 18px; background:#f7faff; border-top:1px solid #dbe7f8; }
 .fc-cancel-btn,.fc-save-btn { display:flex; align-items:center; justify-content:center; gap:7px; min-height:40px; min-width:112px; padding:0 18px; border-radius:8px; font:inherit; font-size:12px; font-weight:750; cursor:pointer; transition:background .15s,border-color .15s; }

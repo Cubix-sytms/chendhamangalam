@@ -126,6 +126,7 @@
               <th>{{ 'Qty' | translate }}</th>
               <th>{{ 'Rate' | translate }}</th>
               <th>{{ 'Report Name.TOTAL' | translate }}</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -139,25 +140,34 @@
               <td>{{ data.Qty }}</td>
               <td class="cc-numeric">{{ data.Rate }}</td>
               <td class="cc-numeric">{{ data.Amount }}</td>
+              <td class="cc-actions">
+                <button type="button" class="cc-icon-action" title="Duplicate Print"
+                  *ngIf="data.TrnStatus !== 'C'" (click)="duplicateBill(data)">
+                  <mat-icon>print</mat-icon>
+                </button>
+              </td>
             </tr>
             <tr *ngIf="hasFilteredData" class="cc-summary-row">
               <td colspan="7"></td>
               <td>Total Due :</td>
               <td class="cc-numeric">{{ getDuetotal('Due') | number:'1.2-2' }}</td>
+              <td></td>
             </tr>
             <tr *ngIf="hasFilteredData" class="cc-summary-row">
               <td colspan="7"></td>
               <td>Total Paid :</td>
               <td class="cc-numeric">{{ getDuetotal('Credit') | number:'1.2-2' }}</td>
+              <td></td>
             </tr>
             <tr *ngIf="hasFilteredData" class="cc-summary-row cc-summary-final">
               <td colspan="7"></td>
               <td>{{ getDuetotal('Due') > getDuetotal('Credit') ? 'Due Amount :' : 'Amount in Hand:' }}</td>
               <td class="cc-numeric">{{ (getDuetotal('Due') > getDuetotal('Credit') ? getDuetotal('Due') -
                 getDuetotal('Credit') : getDuetotal('Credit') - getDuetotal('Due')) | number:'1.2-2' }}</td>
+              <td></td>
             </tr>
             <tr *ngIf="!hasFilteredData">
-              <td colspan="9" class="cc-empty">No records found</td>
+              <td colspan="10" class="cc-empty">No records found</td>
             </tr>
           </tbody>
         </table>
@@ -167,7 +177,7 @@
 </main>
 
 <!-- ORIGINAL RECEIPT TEMPLATE: preserved as supplied -->
-<div id="receipt" style="
+<div #receiptTemplate id="cc-receipt" style="
     width: 6in;
     height: 4in;
     display: none;
@@ -207,7 +217,7 @@
 
     <div style="margin-top: 0;">
       {{ CreditForm.get("Mobile")?.value }}<br />
-      {{"ID | translste"}}:{{ CreditForm.get("MID")?.value }}
+      ID:{{ CreditForm.get("MID")?.value }}
 
     </div>
   </div>
@@ -221,5 +231,119 @@
     User:{{ name }},({{
     getTransactionType(CreditForm.get("TrnsMode")?.value)
     }})(CNTR:{{ CounterId }})
+  </div>
+</div>
+
+<div #thermalReceiptTemplate id="cc-thermal-receipt" style="display: none;">
+  <div class="receipt-page">
+    <div class="receipt-header" *ngIf="templeName">{{ templeName }}</div>
+    <div class="receipt-sub-header" *ngIf="resolvedTempleAddress">{{ resolvedTempleAddress }}</div>
+    <hr />
+    <div class="receipt-title">{{ "Report.Credit Collection" | translate }}</div>
+    <div class="receipt-row">
+      <span>Date: {{ today | date : "dd-MM-yyyy" }}</span>
+      <span>No: {{ lastBillnumber }}</span>
+    </div>
+    <hr />
+    <div class="receipt-content">Name: {{ CreditForm.get("Name")?.value }}</div>
+    <div class="receipt-content" *ngIf="CreditForm.get('Mobile')?.value">
+      Mobile: {{ CreditForm.get("Mobile")?.value }}
+    </div>
+    <div class="receipt-content" *ngIf="CreditForm.get('MID')?.value">
+      ID: {{ CreditForm.get("MID")?.value }}
+    </div>
+    <div class="receipt-total">
+      Total Amount: {{ CreditForm.get("Amount")?.value }}
+    </div>
+    <div class="receipt-footer-ut">
+      User: {{ name }} ({{ getTransactionType(CreditForm.get("TrnsMode")?.value) }})
+    </div>
+    <div class="receipt-footer-ut">Counter: {{ CounterId }}</div>
+  </div>
+</div>
+
+<div #duplicateReceiptTemplate id="cc-duplicate-receipt" style="
+    width: 6in;
+    height: 4in;
+    display: none;
+    position: relative;
+    font-size: 12px;
+    font-family: Arial, sans-serif;
+  ">
+  <div style="
+      position: absolute;
+      left: 8cm; top: 3.6cm;
+      max-width: 8cm;
+      font-size: 9pt;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    ">
+    {{ duplicateBillData?.BillNo }}
+  </div>
+  <div style="position: absolute; left: 8cm; top: 3.1cm; font-size: 9pt">
+    {{ formatBillDate(duplicateBillData?.BillDate) }}
+  </div>
+  <div style="
+      position: absolute;
+      left: 2.6cm; top: 3.3cm;
+      max-width: 5cm;
+      font-size: 9pt;
+      white-space: pre-wrap;
+    ">{{ duplicateBillData?.Vazhipad || ("Report.Credit Collection" | translate) }}
+  </div>
+  <div style="
+      position: absolute;
+      left: 1cm; top: 5.2cm;
+      max-width: 5cm;
+      font-size: 9pt;
+      white-space: pre-wrap;
+    ">
+    {{ duplicateBillData?.Name }}
+    <div style="margin-top: 0;">
+      <ng-container *ngIf="getRowMobile(duplicateBillData)">{{ getRowMobile(duplicateBillData) }}<br /></ng-container>
+      <ng-container *ngIf="getRowMid(duplicateBillData)">ID:{{ getRowMid(duplicateBillData) }}</ng-container>
+    </div>
+  </div>
+  <div style="position: absolute; left: 8cm; top: 5.2cm">
+    {{ duplicateBillData?.Amount }}
+  </div>
+  <div style="position: absolute; left: 8.5cm; top: 8.3cm;">
+    {{ duplicateBillData?.Amount }}
+  </div>
+  <div style="position: absolute; left: 1cm; top: 8.2cm; font-size: 8pt">
+    User:{{ name }},({{
+    getTransactionType(getRowTrnsModeRaw(duplicateBillData))
+    }})(CNTR:{{ CounterId }})
+  </div>
+</div>
+
+<div #thermalDuplicateReceiptTemplate id="cc-thermal-duplicate-receipt" style="display: none;">
+  <div class="receipt-page">
+    <div class="receipt-header" *ngIf="templeName">{{ templeName }}</div>
+    <div class="receipt-sub-header" *ngIf="resolvedTempleAddress">{{ resolvedTempleAddress }}</div>
+    <hr />
+    <div class="receipt-title">{{ "Report.Credit Collection" | translate }} (Duplicate)</div>
+    <div class="receipt-row">
+      <span>Date: {{ formatBillDate(duplicateBillData?.BillDate) }}</span>
+      <span>No: {{ duplicateBillData?.BillNo }}</span>
+    </div>
+    <hr />
+    <div class="receipt-content">Name: {{ duplicateBillData?.Name }}</div>
+    <div class="receipt-content" *ngIf="getRowMobile(duplicateBillData)">
+      Mobile: {{ getRowMobile(duplicateBillData) }}
+    </div>
+    <div class="receipt-content" *ngIf="getRowMid(duplicateBillData)">
+      ID: {{ getRowMid(duplicateBillData) }}
+    </div>
+    <div class="receipt-content" *ngIf="duplicateBillData?.Vazhipad">
+      Vazhipad: {{ duplicateBillData?.Vazhipad }}
+    </div>
+    <div class="receipt-total">
+      Total Amount: {{ duplicateBillData?.Amount }}
+    </div>
+    <div class="receipt-footer-ut">
+      User: {{ name }} ({{ getTransactionType(getRowTrnsModeRaw(duplicateBillData)) }})
+    </div>
+    <div class="receipt-footer-ut">Counter: {{ CounterId }}</div>
   </div>
 </div>

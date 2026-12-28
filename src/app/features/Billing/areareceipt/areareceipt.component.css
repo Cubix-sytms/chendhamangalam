@@ -628,7 +628,7 @@
 
 .date-field .field-input {
 
-  font: 700 11px Arial, sans-serif;
+  font: 700 13px Arial, sans-serif;
 
   padding-right: 0;
 
@@ -638,9 +638,11 @@
 
 .date-field input::-webkit-calendar-picker-indicator {
 
-  opacity: .65;
+  opacity: .75;
 
-  width: 12px;
+  width: 16px;
+
+  height: 16px;
 
   cursor: pointer;
 
@@ -724,9 +726,9 @@
 
   color: #1c6cce;
 
-  height: 32px;
+  height: 34px;
 
-  width: 32px;
+  width: 34px;
 
 }
 
@@ -752,7 +754,7 @@
 
 .multi-day-letter {
 
-  font: 800 12px Arial, sans-serif;
+  font: 800 16px/1 Arial, sans-serif;
 
 }
 
@@ -1230,7 +1232,7 @@
 
   background-position: right 2px bottom 8px !important;
 
-  font-size: 11px;
+  font-size: 14px;
 
 }
 
@@ -1256,19 +1258,21 @@
 
 .date-field .field-input {
 
-  font-size: 10px;
+  font-size: 13px;
 
   padding-left: 1px;
 
   padding-right: 0;
 
-  letter-spacing: -.45px;
+  letter-spacing: -.2px;
 
 }
 
 .date-field input::-webkit-calendar-picker-indicator {
 
-  width: 10px;
+  width: 16px;
+
+  height: 16px;
 
   margin: 0;
 
@@ -1280,7 +1284,7 @@
 
   flex-wrap: nowrap;
 
-  gap: 0;
+  gap: 2px;
 
   justify-content: space-between;
 
@@ -1300,6 +1304,18 @@
 
 }
 
+.row-actions .icon-button.multi-day-button {
+
+  width: 32px;
+
+  height: 32px;
+
+  flex: 0 0 32px;
+
+  border-radius: 7px;
+
+}
+
 .row-actions .icon-button mat-icon {
 
   font-size: 17px;
@@ -1312,21 +1328,21 @@
 
 .calendar-button {
 
-  width: 23px;
+  width: 34px;
 
-  height: 29px;
+  height: 34px;
 
-  flex: 0 0 23px;
+  flex: 0 0 34px;
 
 }
 
 .calendar-button mat-icon {
 
-  font-size: 17px;
+  font-size: 24px;
 
-  width: 17px;
+  width: 24px;
 
-  height: 17px;
+  height: 24px;
 
 }
 
@@ -1380,7 +1396,15 @@
 
   .select-field select {
 
-    font-size: 10px;
+    font-size: 13px;
+
+  }
+
+  .date-field .field-input {
+
+    font-size: 12px;
+
+    letter-spacing: -.3px;
 
   }
 
@@ -1422,19 +1446,37 @@
 
   }
 
+  .select-field select {
+
+    font-size: 13px;
+
+  }
+
   .date-field .field-input {
 
-    font-size: 9px;
+    font-size: 12px !important;
 
-    letter-spacing: -.6px;
+    letter-spacing: -.4px;
 
   }
 
   .calendar-button {
 
+    width: 28px;
+
+    height: 28px;
+
+    flex-basis: 28px;
+
+  }
+
+  .calendar-button mat-icon {
+
+    font-size: 20px;
+
     width: 20px;
 
-    flex-basis: 20px;
+    height: 20px;
 
   }
 
@@ -1445,6 +1487,22 @@
     width: 19px;
 
     flex-basis: 19px;
+
+  }
+
+  .row-actions .icon-button.multi-day-button {
+
+    width: 27px;
+
+    height: 27px;
+
+    flex-basis: 27px;
+
+  }
+
+  .multi-day-letter {
+
+    font-size: 14px;
 
   }
 
@@ -1508,15 +1566,29 @@
 
   .date-field .field-input {
 
-    font-size: 8px;
+    font-size: 11px !important;
+
+    letter-spacing: -.4px;
 
   }
 
   .calendar-button {
 
-    width: 17px;
+    width: 24px;
 
-    flex-basis: 17px;
+    height: 24px;
+
+    flex-basis: 24px;
+
+  }
+
+  .calendar-button mat-icon {
+
+    font-size: 18px;
+
+    width: 18px;
+
+    height: 18px;
 
   }
 
@@ -1525,6 +1597,22 @@
     width: 16px;
 
     flex-basis: 16px;
+
+  }
+
+  .row-actions .icon-button.multi-day-button {
+
+    width: 22px;
+
+    height: 22px;
+
+    flex-basis: 22px;
+
+  }
+
+  .multi-day-letter {
+
+    font-size: 12px;
 
   }
 
