@@ -152,7 +152,7 @@
           <input type="text" formControlName="searchBillNO" [placeholder]="'Search by Bill number' | translate"
             aria-label="Search by Bill number" (input)="onSearch()" />
         </div>
-        <span class="nv-record-count">{{ filteredData?.length || 0 }} records</span>
+        <span class="nv-record-count">{{ filteredData.length || 0 }} records</span>
       </div>
       <div class="nv-table-scroll">
         <table class="nv-table">

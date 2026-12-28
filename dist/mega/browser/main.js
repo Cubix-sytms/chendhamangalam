@@ -51714,8 +51714,8 @@ var Constant = {
   //  BASE_URL: 'https://sv.kshethrasuvidham.com/apis/api/KshetramAPI/',
   // BASE_URL: 'http://192.168.29.177/api/KshetramAPI/',
   // BASE_URL: 'http://192.168.0.48:82/api/KshetramAPI/',
-  BASE_URL: "https://webdemo.kshethrasuvidham.com/apis/api/KshetramAPI/",
-  // BASE_URL: 'https://chennamangalam.kshethrasuvidham.com/apis/api/KshetramAPI/',
+  // BASE_URL: 'https://webdemo.kshethrasuvidham.com/apis/api/KshetramAPI/',
+  BASE_URL: "https://chennamangalam.kshethrasuvidham.com/apis/api/KshetramAPI/",
   METHODS: {
     GET_MASTER: "ViewMasters",
     DELETE_MASTER: "DeleteMasters",
@@ -108091,7 +108091,7 @@ td{font-size:10pt;}
         \u0275\u0275advance();
         \u0275\u0275property("ngIf", ctx.displayTrnsmode);
         \u0275\u0275advance(7);
-        \u0275\u0275textInterpolate((ctx.dataSource == null ? null : ctx.dataSource.data == null ? null : ctx.dataSource.data.length) || 0);
+        \u0275\u0275textInterpolate(ctx.dataSource.data.length || 0);
         \u0275\u0275advance(2);
         \u0275\u0275property("ngIf", ctx.TrnStatus === "S");
         \u0275\u0275advance();
@@ -115021,7 +115021,7 @@ var VmasterComponent = class _VmasterComponent {
         \u0275\u0275advance();
         \u0275\u0275property("ngIf", !ctx.Vmaster || ctx.Vmaster.length === 0 || ctx.showNoRecordsMessage);
         \u0275\u0275advance(4);
-        \u0275\u0275textInterpolate((ctx.filteredVmaster == null ? null : ctx.filteredVmaster.length) || 0);
+        \u0275\u0275textInterpolate(ctx.filteredVmaster.length || 0);
         \u0275\u0275advance(8);
         \u0275\u0275property("ngIf", !ctx.updateFlag);
         \u0275\u0275advance();
@@ -124756,7 +124756,7 @@ var NadavaravuComponent = class _NadavaravuComponent {
         \u0275\u0275advance(4);
         \u0275\u0275property("placeholder", \u0275\u0275pipeBind1(156, 162, "Search by Bill number"));
         \u0275\u0275advance(3);
-        \u0275\u0275textInterpolate1("", (ctx.filteredData == null ? null : ctx.filteredData.length) || 0, " records");
+        \u0275\u0275textInterpolate1("", ctx.filteredData.length || 0, " records");
         \u0275\u0275advance(6);
         \u0275\u0275textInterpolate1("", \u0275\u0275pipeBind1(165, 164, "Report Name.SINO"), ".");
         \u0275\u0275advance(3);
@@ -126205,7 +126205,7 @@ var CreditcollectionComponent = class _CreditcollectionComponent {
         \u0275\u0275advance(4);
         \u0275\u0275property("placeholder", \u0275\u0275pipeBind1(122, 119, "Search by Mobile"));
         \u0275\u0275advance(4);
-        \u0275\u0275textInterpolate1("", (ctx.filteredData == null ? null : ctx.filteredData.length) || 0, " records");
+        \u0275\u0275textInterpolate1("", ctx.filteredData.length || 0, " records");
         \u0275\u0275advance(6);
         \u0275\u0275textInterpolate(\u0275\u0275pipeBind1(132, 121, "Report Name.SINO"));
         \u0275\u0275advance(3);
@@ -127990,7 +127990,7 @@ var DevoteeFeeCollectionComponent = class _DevoteeFeeCollectionComponent {
         \u0275\u0275twoWayProperty("ngModel", ctx.DevoteemobileNumber);
         \u0275\u0275property("placeholder", \u0275\u0275pipeBind1(160, 162, "Search by Mobile number"));
         \u0275\u0275advance(7);
-        \u0275\u0275textInterpolate1("", (ctx.devoteeFeeeCollectiondetails == null ? null : ctx.devoteeFeeeCollectiondetails.length) || 0, " records");
+        \u0275\u0275textInterpolate1("", ctx.devoteeFeeeCollectiondetails.length || 0, " records");
         \u0275\u0275advance(6);
         \u0275\u0275textInterpolate(\u0275\u0275pipeBind1(173, 164, "Report Name.SINO"));
         \u0275\u0275advance(3);
@@ -172864,7 +172864,7 @@ var ReportVihidhamComponent = class _ReportVihidhamComponent {
         if (this.isColumnVisible(category, "rate"))
           row.push(item.Rate ?? 0);
         if (this.isColumnVisible(category, "amount"))
-          row.push(item.Qty * item.Rate);
+          row.push((item.Qty ?? 0) * (item.Rate ?? 0));
         excelData.push(row);
       });
       if (this.isColumnVisible(category, "amount")) {
@@ -184971,7 +184971,7 @@ var UserComponent = class _UserComponent {
         \u0275\u0275advance(18);
         \u0275\u0275twoWayProperty("ngModel", ctx.searchQuery);
         \u0275\u0275advance(5);
-        \u0275\u0275textInterpolate1("", (ctx.filteredUmaster == null ? null : ctx.filteredUmaster.length) || 0, " records");
+        \u0275\u0275textInterpolate1("", ctx.filteredUmaster.length || 0, " records");
         \u0275\u0275advance(13);
         \u0275\u0275property("ngIf", ctx.currentRole == "super");
         \u0275\u0275advance(4);

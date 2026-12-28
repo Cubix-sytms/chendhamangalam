@@ -111,7 +111,7 @@
             aria-label="Search by Mobile" (keyup.enter)="getCreditCollection()" />
         </div>
         <input type="date" formControlName="searchBillDate" class="cc-hidden-date" aria-label="Search bill date" />
-        <span class="cc-record-count">{{ filteredData?.length || 0 }} records</span>
+        <span class="cc-record-count">{{ filteredData.length || 0 }} records</span>
       </div>
       <div class="cc-table-scroll">
         <table class="cc-table">

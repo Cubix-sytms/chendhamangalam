@@ -498,7 +498,7 @@ export class ReportVihidhamComponent implements OnInit {
         if (this.isColumnVisible(category, 'vazhipad')) row.push(item.Vazhipad || '');
         if (this.isColumnVisible(category, 'qty')) row.push(item.Qty ?? 0);
         if (this.isColumnVisible(category, 'rate')) row.push(item.Rate ?? 0);
-        if (this.isColumnVisible(category, 'amount')) row.push((item.Qty * item.Rate) ?? 0);
+        if (this.isColumnVisible(category, 'amount')) row.push((item.Qty ?? 0) * (item.Rate ?? 0));
         excelData.push(row);
       });
 
