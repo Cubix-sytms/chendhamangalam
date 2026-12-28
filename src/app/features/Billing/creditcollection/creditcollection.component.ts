@@ -361,6 +361,15 @@ export class CreditcollectionComponent {
       .toLowerCase();
   }
 
+  private hasRowIdentifier(item: any): boolean {
+    return Boolean(
+      String(item?.MobileNo ?? item?.Mobile ?? item?.mobileNo ?? item?.mobile ?? '').trim() ||
+        String(item?.MID ?? item?.Mid ?? item?.mid ?? '').trim() ||
+        String(item?.BillNo ?? '').trim() ||
+        String(item?.Name ?? '').trim()
+    );
+  }
+
   private matchesCreditSearch(
     item: any,
     searchValue: string,
@@ -426,7 +435,16 @@ export class CreditcollectionComponent {
       this.creditCollectionData = dueRows;
       this.filteredData = matches;
     } else {
-      this.allData = rows;
+      // Keep only rows matching the searched devotee/bill whenever identifiers are present
+      // so credit payments from other devotees cannot leak into Total Paid.
+      this.allData =
+        matches.length > 0
+          ? rows.filter(
+              (item: any) =>
+                !this.hasRowIdentifier(item) ||
+                this.matchesCreditSearch(item, trimmedSearch, matchedMid)
+            )
+          : rows;
       this.creditCollectionData = dueRows;
       // When queried specifically by Code, display returned due rows even if the
       // backend omits MobileNo/MID columns.

@@ -125429,6 +125429,9 @@ var CreditcollectionComponent = class _CreditcollectionComponent {
   getRowTrnsMode(item) {
     return String(item?.TrnsMode ?? item?.Trnsmode ?? item?.trnsMode ?? "").trim().toLowerCase();
   }
+  hasRowIdentifier(item) {
+    return Boolean(String(item?.MobileNo ?? item?.Mobile ?? item?.mobileNo ?? item?.mobile ?? "").trim() || String(item?.MID ?? item?.Mid ?? item?.mid ?? "").trim() || String(item?.BillNo ?? "").trim() || String(item?.Name ?? "").trim());
+  }
   matchesCreditSearch(item, searchValue, matchedMid) {
     const normalizedSearch = searchValue.toLowerCase();
     const mobile = String(item.MobileNo ?? item.Mobile ?? item.mobileNo ?? item.mobile ?? "").trim().toLowerCase();
@@ -125462,7 +125465,7 @@ var CreditcollectionComponent = class _CreditcollectionComponent {
       this.creditCollectionData = dueRows;
       this.filteredData = matches;
     } else {
-      this.allData = rows;
+      this.allData = matches.length > 0 ? rows.filter((item) => !this.hasRowIdentifier(item) || this.matchesCreditSearch(item, trimmedSearch, matchedMid)) : rows;
       this.creditCollectionData = dueRows;
       this.filteredData = matches.length > 0 ? matches : [...this.creditCollectionData];
     }
@@ -141681,6 +141684,12 @@ var ReportCreditComponent = class _ReportCreditComponent {
       this.fetchReportData(type, this.fromDate, this.toDate);
     });
   }
+  normalizeMobileKey(value) {
+    const digits = String(value ?? "").replace(/\D/g, "");
+    if (!digits)
+      return "";
+    return digits.length > 10 ? digits.slice(-10) : digits;
+  }
   fetchReportData(type, fromDate, toDate) {
     this.loading = true;
     const duePayload = {
@@ -141693,14 +141702,43 @@ var ReportCreditComponent = class _ReportCreditComponent {
       FromDate: fromDate,
       ToDate: toDate
     };
+    const devoteeCollectPayload = {
+      Type: "DevotteCreditCollect",
+      FromDate: fromDate,
+      ToDate: toDate
+    };
+    const creditCollectPayload = {
+      Type: "CreditCollect",
+      FromDate: fromDate,
+      ToDate: toDate
+    };
     forkJoin({
       dueData: this.service.getReport(duePayload).pipe(catchError(() => of([]))),
-      pendingData: this.service.getReport(pendingPayload).pipe(catchError(() => of([])))
+      pendingData: this.service.getReport(pendingPayload).pipe(catchError(() => of([]))),
+      devoteeCollectData: this.service.getReport(devoteeCollectPayload).pipe(catchError(() => of([]))),
+      creditCollectData: this.service.getReport(creditCollectPayload).pipe(catchError(() => of([])))
     }).subscribe({
-      next: ({ dueData, pendingData }) => {
+      next: ({ dueData, pendingData, devoteeCollectData, creditCollectData }) => {
         const pendingRows = Array.isArray(pendingData) ? pendingData : [];
         this.pendingCreditBills = [...pendingRows].sort((a2, b2) => String(a2?.BillNo ?? "").localeCompare(String(b2?.BillNo ?? ""), void 0, { numeric: true, sensitivity: "base" }));
         const dueRows = Array.isArray(dueData) ? dueData.filter((item) => Number(item?.Due ?? 0) > Number(item?.Paid ?? 0)) : [];
+        const primaryCollectRows = Array.isArray(devoteeCollectData) ? devoteeCollectData : [];
+        const fallbackCollectRows = Array.isArray(creditCollectData) ? creditCollectData : [];
+        const collectionRows = primaryCollectRows.length > 0 ? primaryCollectRows : fallbackCollectRows;
+        const paidByMobile = /* @__PURE__ */ new Map();
+        const paidByName = /* @__PURE__ */ new Map();
+        for (const pay of collectionRows) {
+          const amount = Number(pay?.Amount ?? 0) || 0;
+          const mobileKey = this.normalizeMobileKey(pay?.MobileNo ?? pay?.Mobile ?? pay?.mobileNo ?? pay?.mobile);
+          if (mobileKey) {
+            paidByMobile.set(mobileKey, (paidByMobile.get(mobileKey) ?? 0) + amount);
+          } else {
+            const nameKey = String(pay?.Name ?? "").trim().toLowerCase();
+            if (nameKey) {
+              paidByName.set(nameKey, (paidByName.get(nameKey) ?? 0) + amount);
+            }
+          }
+        }
         if (dueRows.length > 0) {
           this.data = dueRows.sort((a2, b2) => String(a2?.BillNo ?? a2?.Name ?? "").localeCompare(String(b2?.BillNo ?? b2?.Name ?? ""), void 0, { numeric: true, sensitivity: "base" }));
         } else if (this.pendingCreditBills.length > 0) {
@@ -141718,7 +141756,37 @@ var ReportCreditComponent = class _ReportCreditComponent {
             existing.Due += Number(bill?.Amount ?? 0);
             groupedByDevotee.set(key, existing);
           }
-          this.data = Array.from(groupedByDevotee.values());
+          const rowsList = Array.from(groupedByDevotee.values());
+          const lastRowByMobile = /* @__PURE__ */ new Map();
+          for (const row of rowsList) {
+            const mobileKey = this.normalizeMobileKey(row.MobileNo);
+            if (mobileKey) {
+              lastRowByMobile.set(mobileKey, row);
+              const available = paidByMobile.get(mobileKey) ?? 0;
+              if (available > 0) {
+                const applied = Math.min(row.Due, available);
+                row.Paid += applied;
+                paidByMobile.set(mobileKey, available - applied);
+              }
+            } else {
+              const nameKey = String(row.Name ?? "").trim().toLowerCase();
+              const available = paidByName.get(nameKey) ?? 0;
+              if (available > 0) {
+                const applied = Math.min(row.Due, available);
+                row.Paid += applied;
+                paidByName.set(nameKey, available - applied);
+              }
+            }
+          }
+          for (const [mobileKey, leftover] of paidByMobile.entries()) {
+            if (leftover > 0) {
+              const lastRow = lastRowByMobile.get(mobileKey);
+              if (lastRow) {
+                lastRow.Paid += leftover;
+              }
+            }
+          }
+          this.data = rowsList;
         } else {
           this.data = [];
         }

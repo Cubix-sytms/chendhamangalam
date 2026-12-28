@@ -277,6 +277,12 @@ export class ReportCreditComponent {
     });
   }
 
+  private normalizeMobileKey(value: any): string {
+    const digits = String(value ?? '').replace(/\D/g, '');
+    if (!digits) return '';
+    return digits.length > 10 ? digits.slice(-10) : digits;
+  }
+
   fetchReportData(type: string, fromDate: string, toDate: string): void {
     this.loading = true;
     const duePayload = {
@@ -289,12 +295,28 @@ export class ReportCreditComponent {
       FromDate: fromDate,
       ToDate: toDate,
     };
+    const devoteeCollectPayload = {
+      Type: 'DevotteCreditCollect',
+      FromDate: fromDate,
+      ToDate: toDate,
+    };
+    const creditCollectPayload = {
+      Type: 'CreditCollect',
+      FromDate: fromDate,
+      ToDate: toDate,
+    };
 
     forkJoin({
       dueData: this.service.getReport(duePayload).pipe(catchError(() => of([]))),
       pendingData: this.service.getReport(pendingPayload).pipe(catchError(() => of([]))),
+      devoteeCollectData: this.service
+        .getReport(devoteeCollectPayload)
+        .pipe(catchError(() => of([]))),
+      creditCollectData: this.service
+        .getReport(creditCollectPayload)
+        .pipe(catchError(() => of([]))),
     }).subscribe({
-      next: ({ dueData, pendingData }) => {
+      next: ({ dueData, pendingData, devoteeCollectData, creditCollectData }) => {
         const pendingRows = Array.isArray(pendingData) ? pendingData : [];
         this.pendingCreditBills = [...pendingRows].sort((a: any, b: any) =>
           String(a?.BillNo ?? '').localeCompare(
@@ -310,6 +332,32 @@ export class ReportCreditComponent {
             )
           : [];
 
+        const primaryCollectRows = Array.isArray(devoteeCollectData)
+          ? devoteeCollectData
+          : [];
+        const fallbackCollectRows = Array.isArray(creditCollectData)
+          ? creditCollectData
+          : [];
+        const collectionRows =
+          primaryCollectRows.length > 0 ? primaryCollectRows : fallbackCollectRows;
+
+        const paidByMobile = new Map<string, number>();
+        const paidByName = new Map<string, number>();
+        for (const pay of collectionRows) {
+          const amount = Number(pay?.Amount ?? 0) || 0;
+          const mobileKey = this.normalizeMobileKey(
+            pay?.MobileNo ?? pay?.Mobile ?? pay?.mobileNo ?? pay?.mobile
+          );
+          if (mobileKey) {
+            paidByMobile.set(mobileKey, (paidByMobile.get(mobileKey) ?? 0) + amount);
+          } else {
+            const nameKey = String(pay?.Name ?? '').trim().toLowerCase();
+            if (nameKey) {
+              paidByName.set(nameKey, (paidByName.get(nameKey) ?? 0) + amount);
+            }
+          }
+        }
+
         if (dueRows.length > 0) {
           this.data = dueRows.sort((a: any, b: any) =>
             String(a?.BillNo ?? a?.Name ?? '').localeCompare(
@@ -319,7 +367,8 @@ export class ReportCreditComponent {
             )
           );
         } else if (this.pendingCreditBills.length > 0) {
-          // DevoteeDueRpt can return empty on backends that track unpaid CR bills only in CreditPending
+          // DevoteeDueRpt can return empty on backends that track unpaid CR bills in CreditPending
+          // and collections in DevotteCreditCollect / CreditCollect.
           const groupedByDevotee = new Map<string, any>();
           for (const bill of this.pendingCreditBills) {
             const name = String(bill?.Name ?? '').trim();
@@ -334,7 +383,38 @@ export class ReportCreditComponent {
             existing.Due += Number(bill?.Amount ?? 0);
             groupedByDevotee.set(key, existing);
           }
-          this.data = Array.from(groupedByDevotee.values());
+
+          const rowsList = Array.from(groupedByDevotee.values());
+          const lastRowByMobile = new Map<string, any>();
+          for (const row of rowsList) {
+            const mobileKey = this.normalizeMobileKey(row.MobileNo);
+            if (mobileKey) {
+              lastRowByMobile.set(mobileKey, row);
+              const available = paidByMobile.get(mobileKey) ?? 0;
+              if (available > 0) {
+                const applied = Math.min(row.Due, available);
+                row.Paid += applied;
+                paidByMobile.set(mobileKey, available - applied);
+              }
+            } else {
+              const nameKey = String(row.Name ?? '').trim().toLowerCase();
+              const available = paidByName.get(nameKey) ?? 0;
+              if (available > 0) {
+                const applied = Math.min(row.Due, available);
+                row.Paid += applied;
+                paidByName.set(nameKey, available - applied);
+              }
+            }
+          }
+          for (const [mobileKey, leftover] of paidByMobile.entries()) {
+            if (leftover > 0) {
+              const lastRow = lastRowByMobile.get(mobileKey);
+              if (lastRow) {
+                lastRow.Paid += leftover;
+              }
+            }
+          }
+          this.data = rowsList;
         } else {
           this.data = [];
         }
