@@ -13,7 +13,9 @@ import { PrintreportService } from '../../../shared/service/printreport.service'
 import { HeaderComponent } from '../../../core/layout/header/header.component';
 import { MatIconModule } from '@angular/material/icon';
 import { ReportData } from '../../../models/poornam-report';
+import { catchError, forkJoin, from, map, mergeMap, of, toArray } from 'rxjs';
 import { MasterService } from '../../../services/master/master.service';
+import { Vmaster } from '../../../models/vmaster.model';
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 
@@ -327,28 +329,295 @@ export class ReportViewComponent implements OnInit {
   // Call your API service to get the report data
   fetchReportData(type: string, fromDate: string, toDate: string): void {
     this.loading = true;
+    if (this.normalizeValue(type).includes('mattinam')) {
+      this.data = [];
+      this.groupedData = {};
+      this.loading = false;
+      return;
+    }
+
     const payLoad = {
       Type: type,
       FromDate: fromDate,
       ToDate: toDate,
     };
-    this.service.getReport(payLoad).subscribe({
-      next: (data) => {
-        console.log('Fetched report data:', data);
-        this.loading = false;
-        if (!data || data.length === 0) {
+    forkJoin({
+      report: this.service.getReport(payLoad),
+      vmasters: this.masterService.getVmaster().pipe(
+        catchError((error) => {
+          console.error('Error fetching vazhipad master data:', error);
+          return of([] as Vmaster[]);
+        }),
+      ),
+    }).subscribe({
+      next: ({ report, vmasters }) => {
+        console.log('Fetched report data:', report);
+        if (!report || report.length === 0) {
           this.data = [];
           this.groupedData = {};
+          this.loading = false;
           return;
-        } else {
-          this.populateData(data);
         }
+        const filteredData = this.filterOutMattinangal(report, vmasters).map((row) =>
+          this.normalizeMultiNameFields(row),
+        );
+        if (filteredData.length === 0) {
+          this.data = [];
+          this.groupedData = {};
+          this.loading = false;
+          return;
+        }
+        this.enrichMultiNameRows(filteredData, vmasters).subscribe({
+          next: (enrichedData) => {
+            this.populateData(enrichedData);
+            this.loading = false;
+          },
+          error: (error) => {
+            console.error('Error enriching multi-name report rows:', error);
+            this.populateData(filteredData);
+            this.loading = false;
+          },
+        });
       },
       error: (error) => {
         console.error('Error fetching report data, loading preview:', error);
         this.loading = false;
       },
     });
+  }
+
+  private normalizeValue(value: unknown): string {
+    return String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+  }
+
+  private isFlagTrue(value: unknown): boolean {
+    if (value === true || value === 1) return true;
+    const normalized = String(value ?? '').trim().toUpperCase();
+    return normalized === 'Y' || normalized === 'YES' || normalized === 'TRUE' || normalized === '1';
+  }
+
+  private filterOutMattinangal(data: ReportData[], vmasters: Vmaster[]): ReportData[] {
+    const vmById = new Map<string, Vmaster>();
+    const vmByCode = new Map<string, Vmaster>();
+    const mattinamNames = new Set<string>();
+
+    (Array.isArray(vmasters) ? vmasters : []).forEach((vm) => {
+      const id = this.normalizeValue(vm?.VM_Id);
+      const code = this.normalizeValue(vm?.VM_Code);
+      if (id) vmById.set(id, vm);
+      if (code) vmByCode.set(code, vm);
+
+      if (this.isFlagTrue(vm?.VM_Mattinam)) {
+        const name = this.normalizeValue(vm?.VM_Name);
+        const rName = this.normalizeValue(vm?.VM_RName);
+        if (name) mattinamNames.add(name);
+        if (rName) mattinamNames.add(rName);
+      }
+    });
+
+    return (Array.isArray(data) ? data : []).filter((row) => {
+      const r = row as any;
+
+      const directFlag = r?.VM_Mattinam ?? r?.Mattinangal ?? r?.Mattinagal ?? r?.Mattinam;
+      if (directFlag !== undefined && directFlag !== null && directFlag !== '') {
+        return !this.isFlagTrue(directFlag);
+      }
+
+      const rowId = this.normalizeValue(r?.VM_Id ?? r?.VazhId ?? r?.VazhipadId);
+      if (rowId && vmById.has(rowId)) {
+        return !this.isFlagTrue(vmById.get(rowId)?.VM_Mattinam);
+      }
+
+      const rowCode = this.normalizeValue(r?.VM_Code ?? r?.VazhCode ?? r?.VazhipadCode);
+      if (rowCode && vmByCode.has(rowCode)) {
+        return !this.isFlagTrue(vmByCode.get(rowCode)?.VM_Mattinam);
+      }
+
+      const rowName = this.normalizeValue(r?.Vazhipad ?? r?.vazhipad ?? r?.VM_Name ?? r?.VM_RName);
+      if (rowName && mattinamNames.has(rowName)) {
+        return false;
+      }
+
+      return true;
+    });
+  }
+
+  private cleanOptionalText(value: unknown): string {
+    if (value === null || value === undefined) return '';
+    const trimmed = String(value).trim();
+    if (!trimmed) return '';
+    const lower = trimmed.toLowerCase();
+    if (lower === 'null' || lower === 'undefined') return '';
+    return trimmed;
+  }
+
+  private normalizeMultiNameFields(row: ReportData): ReportData {
+    const r = row as any;
+    const name = this.cleanOptionalText(r?.Name);
+    const star = this.cleanOptionalText(r?.Star);
+    const name2 = this.cleanOptionalText(r?.Name2 ?? r?.name2 ?? r?.Name_2 ?? r?.SecondName);
+    const name3 = this.cleanOptionalText(r?.Name3 ?? r?.name3 ?? r?.Name_3);
+    const star2 = this.cleanOptionalText(r?.Star2 ?? r?.star2 ?? r?.Star_2);
+    const star3 = this.cleanOptionalText(r?.Star3 ?? r?.star3 ?? r?.Star_3);
+
+    return {
+      ...row,
+      Name: name,
+      Star: star,
+      Name2: name2,
+      Name3: name3,
+      Star2: star2,
+      Star3: star3,
+    };
+  }
+
+  private enrichMultiNameRows(rows: ReportData[], vmasters: Vmaster[]) {
+    const vmById = new Map<string, Vmaster>();
+    const vmByCode = new Map<string, Vmaster>();
+    const multiNameVazhipads = new Set<string>();
+
+    (Array.isArray(vmasters) ? vmasters : []).forEach((vm) => {
+      const id = this.normalizeValue(vm?.VM_Id);
+      const code = this.normalizeValue(vm?.VM_Code);
+      if (id) vmById.set(id, vm);
+      if (code) vmByCode.set(code, vm);
+
+      if (this.isFlagTrue(vm?.VM_MultiName)) {
+        const name = this.normalizeValue(vm?.VM_Name);
+        const rName = this.normalizeValue(vm?.VM_RName);
+        if (name) multiNameVazhipads.add(name);
+        if (rName) multiNameVazhipads.add(rName);
+      }
+    });
+
+    const isMultiNameRow = (row: ReportData): boolean => {
+      const r = row as any;
+      const directMulti = r?.VM_MultiName ?? r?.MultiName ?? r?.multiname;
+      if (directMulti !== undefined && directMulti !== null && directMulti !== '') {
+        return this.isFlagTrue(directMulti);
+      }
+
+      const rowId = this.normalizeValue(r?.VM_Id ?? r?.VazhId ?? r?.VazhipadId);
+      if (rowId && vmById.has(rowId)) {
+        return this.isFlagTrue(vmById.get(rowId)?.VM_MultiName);
+      }
+
+      const rowCode = this.normalizeValue(r?.VM_Code ?? r?.VazhCode ?? r?.VazhipadCode);
+      if (rowCode && vmByCode.has(rowCode)) {
+        return this.isFlagTrue(vmByCode.get(rowCode)?.VM_MultiName);
+      }
+
+      const rowName = this.normalizeValue(r?.Vazhipad ?? r?.vazhipad ?? r?.VM_Name ?? r?.VM_RName);
+      return !!rowName && multiNameVazhipads.has(rowName);
+    };
+
+    const billNumbersToFetch = Array.from(
+      new Set(
+        rows
+          .filter((row) => {
+            const billNo = this.cleanOptionalText(row?.BillNo);
+            return !!billNo && !this.cleanOptionalText(row?.Name2) && isMultiNameRow(row);
+          })
+          .map((row) => this.cleanOptionalText(row?.BillNo)),
+      ),
+    );
+
+    if (billNumbersToFetch.length === 0) {
+      return of(rows);
+    }
+
+    return from(billNumbersToFetch).pipe(
+      mergeMap(
+        (billNo) =>
+          this.masterService.SearchByBillNo({ Type: 'SearchBillno', Code: billNo }).pipe(
+            map((billItems) => ({
+              billNo,
+              items: Array.isArray(billItems) ? billItems : [],
+            })),
+            catchError((error) => {
+              console.error(`Error fetching bill details for ${billNo}:`, error);
+              return of({ billNo, items: [] as any[] });
+            }),
+          ),
+        5,
+      ),
+      toArray(),
+      map((billResults) => {
+        const itemsByBill = new Map<string, any[]>();
+        billResults.forEach(({ billNo, items }) => {
+          itemsByBill.set(
+            billNo,
+            items.map((item) => ({
+              ...item,
+              __used: false,
+            })),
+          );
+        });
+
+        const matchBillItem = (row: ReportData, candidates: any[]): any | null => {
+          const rowVazh = this.normalizeValue(row?.Vazhipad ?? (row as any)?.vazhipad);
+          const rowPrath = this.normalizeValue(row?.Prathista ?? (row as any)?.Prethista);
+          const rowName = this.normalizeValue(row?.Name);
+          const rowStar = this.normalizeValue(this.getDisplayStar(row?.Star));
+          const rowRawStar = this.normalizeValue(row?.Star);
+
+          const unused = candidates.filter((c) => !c.__used);
+          const predicates: Array<(c: any) => boolean> = [
+            (c) => {
+              const cStar = this.normalizeValue(c?.Star);
+              const cStarDisp = this.normalizeValue(this.getDisplayStar(c?.Star));
+              return (
+                this.normalizeValue(c?.Vazhipad) === rowVazh &&
+                this.normalizeValue(c?.Prathista ?? c?.Prethista) === rowPrath &&
+                this.normalizeValue(c?.Name) === rowName &&
+                (cStar === rowRawStar || cStar === rowStar || cStarDisp === rowStar)
+              );
+            },
+            (c) =>
+              this.normalizeValue(c?.Vazhipad) === rowVazh &&
+              this.normalizeValue(c?.Prathista ?? c?.Prethista) === rowPrath &&
+              this.normalizeValue(c?.Name) === rowName,
+            (c) =>
+              this.normalizeValue(c?.Vazhipad) === rowVazh &&
+              this.normalizeValue(c?.Name) === rowName,
+            (c) => this.normalizeValue(c?.Name) === rowName,
+          ];
+
+          for (const predicate of predicates) {
+            const matched = unused.find(predicate);
+            if (matched) {
+              matched.__used = true;
+              return matched;
+            }
+          }
+          return null;
+        };
+
+        return rows.map((row) => {
+          const billNo = this.cleanOptionalText(row?.BillNo);
+          if (!billNo || this.cleanOptionalText(row?.Name2) || !isMultiNameRow(row) || !itemsByBill.has(billNo)) {
+            return row;
+          }
+          const matched = matchBillItem(row, itemsByBill.get(billNo) || []);
+          if (!matched) {
+            return row;
+          }
+
+          const name2 = this.cleanOptionalText(matched?.Name2 ?? matched?.name2 ?? matched?.Name_2 ?? matched?.SecondName);
+          const name3 = this.cleanOptionalText(matched?.Name3 ?? matched?.name3 ?? matched?.Name_3);
+          const star2 = this.cleanOptionalText(matched?.Star2 ?? matched?.star2 ?? matched?.Star_2);
+          const star3 = this.cleanOptionalText(matched?.Star3 ?? matched?.star3 ?? matched?.Star_3);
+
+          return {
+            ...row,
+            Name2: this.cleanOptionalText(row?.Name2) || name2,
+            Name3: this.cleanOptionalText(row?.Name3) || name3,
+            Star2: this.cleanOptionalText(row?.Star2) || star2,
+            Star3: this.cleanOptionalText(row?.Star3) || star3,
+          };
+        });
+      }),
+    );
   }
 
   populateData(data: ReportData[]): void {
